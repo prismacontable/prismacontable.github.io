@@ -1798,7 +1798,7 @@ body.gate-open{overflow:hidden;}
           <button type="button" class="secondary sm" id="pdTplBtn" title="Un Excel simple para llenar con cualquier sistema"><svg class="ico"><use href="#i-download"/></svg>Descargar plantilla</button>
           <label class="docs-chk" title="Se aplica a los archivos que subas desde ahora"><input type="checkbox" id="pdIncBol"> Incluir boletas y tickets (SIRE)</label>
         </div>
-        <details class="help"><summary>Qué archivos acepto y cómo se usan</summary><div><b>Reporte de tu sistema contable</b>: Excel o CSV de documentos pendientes. Si no trae la cuenta, elige abajo si es «por pagar» o «por cobrar»; si trae serie y número separados o una sola columna de saldo, también se arma. <br><b>SIRE compras y ventas</b>: el ZIP, el TXT o el Excel de la propuesta o del registro; puedes subir los de todos los meses a la vez. El SIRE no trae saldos: cada comprobante entra como pendiente por su importe total y se va cancelando con los movimientos del banco. Compras van a 421201/421202 y ventas a 121201/121202; las notas de crédito van con signo contrario. Las boletas y los tickets se omiten salvo que marques la casilla antes de subir. <br><b>Registro de ventas o de compras en asientos</b>: la hoja de importación de tu contabilidad (con Sub Diario, Cuenta Contable, Debe / Haber, Tipo y Número de Documento). Los comprobantes salen de las líneas de las cuentas por cobrar y por pagar (debe − haber) y completan lo que el SIRE no trae; los que ya están no se repiten. <br><b>RH del año</b> (TXT o Excel): entran a 424101 por el importe neto (renta neta, o bruta menos retención si el archivo la trae); los anulados se saltan. <br>Un comprobante que se repite (mismo tipo, número y RUC) no se agrega dos veces. Con la ✕ de cada fuente la quitas completa. <br>Si tu sistema no exporta bien, descarga la <b>plantilla</b>.</div></details>
+        <details class="help"><summary>Qué archivos acepto y cómo se usan</summary><div><b>Reporte de tu sistema contable</b>: Excel o CSV de documentos pendientes. Si no trae la cuenta, elige abajo si es «por pagar» o «por cobrar»; si trae serie y número separados o una sola columna de saldo, también se arma. <br><b>SIRE compras y ventas</b>: el ZIP, el TXT o el Excel de la propuesta o del registro; puedes subir los de todos los meses a la vez. El SIRE no trae saldos: cada comprobante entra como pendiente por su importe total y se va cancelando con los movimientos del banco. Compras van a 421201/421202 y ventas a 121201/121202; las notas de crédito van con signo contrario. Las boletas y los tickets se omiten salvo que marques la casilla antes de subir. <br><b>Registro de ventas o de compras en asientos</b>: la hoja de importación de tu contabilidad (con Sub Diario, Cuenta Contable, Debe / Haber, Tipo y Número de Documento). Los comprobantes salen de las líneas de las cuentas por cobrar y por pagar (debe − haber) y completan lo que el SIRE no trae; los que ya están no se repiten. <br><b>RH de SUNAT</b> (el TXT o Excel de recibos por honorarios; puedes subir todos los meses a la vez): entran a 424101 (424102 si son en dólares) por la renta neta, o bruta menos retención si el archivo no trae la neta; los anulados se saltan. El «Monto neto pendiente de pago» de SUNAT no se usa, porque casi siempre viene en 0.00 aunque el recibo no esté pagado en el banco. Si el mismo recibo también viene en el SIRE de compras, queda el de SUNAT. <br>Un comprobante que se repite (mismo tipo, número y RUC) no se agrega dos veces. Con la ✕ de cada fuente la quitas completa. <br>Si tu sistema no exporta bien, descarga la <b>plantilla</b>.</div></details>
 
         <div id="pdMappingBox" style="display:none; margin-top:10px;">
           <label>Mapea las columnas de tu reporte:</label>
@@ -2867,7 +2867,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.13';
+const EC_CLIENT_VERSION = '1.7.14';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -9218,15 +9218,15 @@ function docsSire(cl, aoa){
 function docsRh(cl, aoa){
   const h = cl.headers.map(dnorm), f = (re, not) => docsColIdx(h, re, 0, not);
   const ix = {
-    nro: f(/^(nro|numero|n) ?(de )?(recibo|rh|rhe)|^recibo|^serie y numero|^serie numero|^comprobante|^numero$|^nro$/),
+    nro: f(/^(nro|numero|n) ?(de )?(doc )?(recibo|rh|rhe|emitido)|^recibo|^serie y numero|^serie numero|^comprobante|^numero$|^nro$/),
     fecha: f(/^fecha (de )?emision|^fec emision|^fecha$/),
     est: f(/^estado/),
     mon: f(/^moneda/),
     pend: f(/pendiente/),
-    neto: f(/renta neta|monto neto|importe neto|neto a pagar|^neto/),
+    neto: f(/renta neta|monto neto|importe neto|neto a pagar|^neto/, /pendiente/),
     bruto: f(/renta bruta|monto bruto|importe bruto|^honorarios|^total honorarios|^importe$|^monto$|^total$|^valor/),
     ret: f(/retencion|impuesto a la renta|^ir( |$)|renta 4/, /bruta|neta/),
-    ident: f(/^(nro|numero|n) ?(de )?(doc|ruc|dni)|^ruc|^dni|doc.*identidad|^documento$/, /recibo|tipo/),
+    ident: f(/^(nro|numero|n) ?(de )?(doc|ruc|dni)|^ruc|^dni|doc.*identidad|^documento$/, /recibo|tipo|emitido/),
     nombre: f(/^(apellidos|nombres?|razon|prestador|emisor|contribuyente|proveedor)/)
   };
   const docs = []; let dmin = 0, dmax = 0;
@@ -9234,11 +9234,13 @@ function docsRh(cl, aoa){
     const row = aoa[r]; if(!row || !row.length) continue;
     const nrodoc = ix.nro >= 0 ? docsStr(row[ix.nro]) : '';
     if(!nrodoc || !/\d/.test(nrodoc)) continue;
-    if(ix.est >= 0 && /anul|baja|extorn|deshech/i.test(docsStr(row[ix.est]))) continue;
+    if(ix.est >= 0){ const e = dnorm(docsStr(row[ix.est])); if(/anul|baja|extorn|deshech/.test(e) && !/^no (esta )?(anul|dado de baja)/.test(e)) continue; }
+    /* Lo que hay que pagar es la renta neta (bruta − retención). El «Monto neto pendiente de pago» de SUNAT casi siempre viene en 0.00 aunque el recibo siga sin pagarse en el banco:
+       solo se usa si el reporte no trae ni la renta neta ni la bruta. */
     let monto = 0;
-    if(ix.pend >= 0 && docsStr(row[ix.pend]) !== '') monto = docsNum(row[ix.pend]);
-    else if(ix.neto >= 0 && docsStr(row[ix.neto]) !== '') monto = docsNum(row[ix.neto]);
-    else if(ix.bruto >= 0) monto = docsNum(row[ix.bruto]) - (ix.ret >= 0 ? Math.abs(docsNum(row[ix.ret])) : 0);
+    if(ix.neto >= 0 && docsStr(row[ix.neto]) !== '') monto = docsNum(row[ix.neto]);
+    else if(ix.bruto >= 0 && docsStr(row[ix.bruto]) !== '') monto = docsNum(row[ix.bruto]) - (ix.ret >= 0 ? Math.abs(docsNum(row[ix.ret])) : 0);
+    else if(ix.pend >= 0 && docsStr(row[ix.pend]) !== '') monto = docsNum(row[ix.pend]);
     monto = Math.round(Math.abs(monto) * 100) / 100;
     if(!monto) continue;
     const mon = ix.mon >= 0 && /usd|d[oó]lar|^us/i.test(docsStr(row[ix.mon])) ? 'USD' : 'PEN';
@@ -9400,7 +9402,7 @@ function docsMerge(base, nuevos){
   const pos = new Map(), list = base.slice(), nomDe = new Map();
   list.forEach((d, i) => { pos.set(docsKey(d), i); if(d.anexo && d.nombre && !d.nombreAprox && !nomDe.has(d.anexo)) nomDe.set(d.anexo, d.nombre); });
   nuevos.forEach(d => { if(d.anexo && d.nombre && !d.nombreAprox && !nomDe.has(d.anexo)) nomDe.set(d.anexo, d.nombre); });
-  let add = 0, dup = 0, repl = 0, sum = 0; const porFuente = {}, dupF = {}, delLote = new Set();
+  let add = 0, dup = 0, repl = 0, replRh = 0, sum = 0; const porFuente = {}, dupF = {}, delLote = new Set();
   nuevos.forEach(d => {
     if(d.nombreAprox){ if(nomDe.has(d.anexo)) d.nombre = nomDe.get(d.anexo); delete d.nombreAprox; }
     const k = docsKey(d), f = d.fuente || 'Reporte';
@@ -9412,13 +9414,15 @@ function docsMerge(base, nuevos){
         list[i] = Object.assign({}, list[i], { saldoUsd: r2((list[i].saldoUsd || 0) + (d.saldoUsd || 0)), saldoPen: r2((list[i].saldoPen || 0) + (d.saldoPen || 0)) }); sum++;
       }
       else if(docsDeReporte(d) && !docsDeReporte(list[i])){ list[i] = d; delLote.add(k); repl++; porFuente[f] = (porFuente[f] || 0) + 1; }
+      /* el recibo de SUNAT trae la renta neta (lo que realmente sale del banco); el SIRE de compras trae el total del recibo */
+      else if(f === 'RH' && list[i].fuente === 'SIRE compras'){ list[i] = d; replRh++; porFuente[f] = (porFuente[f] || 0) + 1; }
       else { dup++; dupF[f] = (dupF[f] || 0) + 1; }
       return;
     }
     pos.set(k, list.length); list.push(d); add++; porFuente[f] = (porFuente[f] || 0) + 1;
     if(docsDeReporte(d)) delLote.add(k);
   });
-  return { list, add, dup, repl, sum, porFuente, dupF };
+  return { list, add, dup, repl, replRh, sum, porFuente, dupF };
 }
 function docsGroups(list){ const m = new Map(); list.forEach(d => { const k = d.fuente || 'Reporte'; m.set(k, (m.get(k) || 0) + 1); }); return m; }
 function docsChipsRender(id, list, attr){
@@ -9444,9 +9448,10 @@ function docsResumen(r, mg){
   let t = p.length ? 'Cargado → ' + p.join(' · ') + '.' : '';
   if(mg && mg.dup){
     t += ` ${mg.dup.toLocaleString('en-US')} repetido(s) no se volvieron a agregar` + (mg.dupF && Object.keys(mg.dupF).length > 1 ? ' (' + Object.keys(mg.dupF).map(k => k + ': ' + mg.dupF[k].toLocaleString('en-US')).join(' · ') + ')' : '') + '.';
-    if(!mg.add && !mg.repl) t = 'No hay nada nuevo: todo lo que subiste ya estaba cargado.' + t;
+    if(!mg.add && !mg.repl && !mg.replRh) t = 'No hay nada nuevo: todo lo que subiste ya estaba cargado.' + t;
   }
   if(mg && mg.repl) t += ` ${mg.repl.toLocaleString('en-US')} comprobante(s) del SIRE se reemplazaron por el reporte, que trae el saldo real.`;
+  if(mg && mg.replRh) t += ` ${mg.replRh.toLocaleString('en-US')} recibo(s) por honorarios del SIRE se reemplazaron por el RH de SUNAT, que trae la renta neta a pagar.`;
   if(mg && mg.sum) t += ` ${mg.sum.toLocaleString('en-US')} línea(s) repetida(s) dentro del reporte se sumaron al mismo comprobante.`;
   if(omit) t += ` Omití ${omit.toLocaleString('en-US')} boleta(s) y ticket(s) (marca «Incluir boletas y tickets» y vuelve a subir si los necesitas).`;
   if(r.skipped.length) t += ' Sin tabla reconocible: ' + r.skipped.join(', ') + '.';
