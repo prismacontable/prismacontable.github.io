@@ -1846,6 +1846,17 @@ body.gate-open{overflow:hidden;}
         <label style="margin-bottom:4px;">Tolerancia "sugerencia" (S/ o $)</label>
         <input type="text" id="pdTolerancia" value="20">
         <span style="font-size:11px; color:var(--muted);">Diferencia ≤ 1.00 = coincidencia exacta. Entre 1.00 y este valor = sugerencia a revisar. Más que esto = sin match.</span>
+        <details class="help" id="pdTcBox" style="margin-top:10px;"><summary>Documentos en dólares pagados desde una cuenta en soles (tipo de cambio aproximado)</summary><div>
+          Un recibo por honorarios o una factura en dólares que pagaste desde una cuenta en soles sale del banco por un monto en soles que depende del tipo de cambio del día. Si pones aquí el tipo de cambio, el cruce multiplica el saldo en dólares por el tipo de cambio <b>de la fecha del pago</b> y, si el monto del banco cae dentro del margen, lo propone como <b>Sugerencia</b> (nunca como exacto). Primero se cruza todo lo que calza en su misma moneda; esto solo completa lo que sobra. Si lo dejas vacío, los documentos en dólares solo se cruzan con pagos en dólares, como siempre.
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+            <div><label for="pdTcRef" style="margin-bottom:2px;">Tipo de cambio referencial</label><input type="text" inputmode="decimal" id="pdTcRef" placeholder="ej. 3.750" style="width:110px;"></div>
+            <div><label for="pdTcMargen" style="margin-bottom:2px;">Margen (%)</label><input type="text" inputmode="decimal" id="pdTcMargen" value="3" style="width:70px;"></div>
+          </div>
+          <label for="pdTcTabla" style="margin:8px 0 2px;">Tipo de cambio por fecha (opcional)</label>
+          <textarea id="pdTcTabla" rows="4" style="width:100%; max-width:420px;" placeholder="04/08/2026 3.745&#10;05/08/2026 3.750&#10;08/2026 3.74   (un mes entero)"></textarea>
+          <span style="font-size:11px; color:var(--muted); display:block;">Una línea por día («dd/mm/aaaa tipo de cambio») o por mes («mm/aaaa tipo de cambio»). Si pegas compra y venta en la misma línea, se usa la venta. Un día sin dato usa el último día anterior (hasta 10 días), luego el del mes y luego el referencial.</span>
+          <span id="pdTcEstado" style="font-size:11.5px; display:block; margin-top:4px;"></span>
+        </div></details>
         <button id="pdCruzarBtn" style="margin-top:12px;" disabled><svg class="ico"><use href="#i-scale"/></svg>Cruzar documentos</button>
         <div class="sug-box">
           <label style="margin-bottom:2px;">Movimientos sin sustento</label>
@@ -2867,7 +2878,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.14';
+const EC_CLIENT_VERSION = '1.7.15';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -3462,13 +3473,80 @@ async function readReportRemote(file){
 }
 
 /* ---------------- Pestaña 2: cruce con documentos pendientes ---------------- */
+/* ---------- tipo de cambio aproximado (documentos en dólares pagados desde una cuenta en soles) ---------- */
+function pdTcNum(v){
+  const t = String(v == null ? '' : v).trim().replace(/\s/g, '');
+  if(!t) return null;
+  const n = parseFloat(/,/.test(t) && !/\./.test(t) ? t.replace(',', '.') : t.replace(/,/g, ''));
+  return isFinite(n) && n >= 0.5 && n <= 20 ? n : null;
+}
+/* «04/08/2026 3.745», «2026-08-04;3.745», «08/2026 3.74» → { dias: [['2026-08-04', 3.745]], meses: [['2026-08', 3.74]], malas: n } */
+function pdTcParse(texto){
+  const dias = [], meses = [], malas = [];
+  String(texto || '').split(/\r?\n/).forEach(raw => {
+    let l = raw.trim();
+    if(!l) return;
+    let clave = null, tipo = '', m;
+    if((m = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/.exec(l))){ clave = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); tipo = 'd'; }
+    else if((m = /(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(l))){ clave = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'); tipo = 'd'; }
+    else if((m = /(?:^|[^\d])(\d{1,2})[\/\-.](\d{4})(?!\d)/.exec(l))){ clave = m[2] + '-' + m[1].padStart(2, '0'); tipo = 'm'; }
+    else if((m = /(\d{4})-(\d{1,2})(?![\d-])/.exec(l))){ clave = m[1] + '-' + m[2].padStart(2, '0'); tipo = 'm'; }
+    if(!clave){ malas.push(raw); return; }
+    const resto = l.replace(m[0], ' ');
+    const nums = (resto.match(/\d+[.,]\d{1,5}|\d+/g) || []).map(pdTcNum).filter(v => v !== null);
+    if(!nums.length){ malas.push(raw); return; }
+    const v = nums[nums.length - 1];                          // compra y venta: la última (venta)
+    const mes = +clave.slice(5, 7);
+    if(mes < 1 || mes > 12 || (tipo === 'd' && +clave.slice(8, 10) > 31)){ malas.push(raw); return; }
+    (tipo === 'd' ? dias : meses).push([clave, v]);
+  });
+  return { dias, meses, malas };
+}
+function pdTcPayload(){
+  const ref = pdTcNum(document.getElementById('pdTcRef').value);
+  const tab = pdTcParse(document.getElementById('pdTcTabla').value);
+  let margen = parseFloat(String(document.getElementById('pdTcMargen').value).replace(',', '.'));
+  if(!isFinite(margen) || margen < 0) margen = 3;
+  const est = document.getElementById('pdTcEstado');
+  const hayUsd = pendingDocs.some(d => d.moneda === 'USD' && (d.saldoUsd || 0) !== 0);
+  if(ref === null && !tab.dias.length && !tab.meses.length){
+    est.textContent = String(document.getElementById('pdTcRef').value).trim() ? 'El tipo de cambio referencial no es válido (usa un número entre 0.5 y 20, por ejemplo 3.750).' : '';
+    est.style.color = 'var(--warn)';
+    return null;
+  }
+  const partes = [];
+  if(ref !== null) partes.push('referencial ' + ref.toFixed(3));
+  if(tab.dias.length) partes.push(tab.dias.length + ' día(s)');
+  if(tab.meses.length) partes.push(tab.meses.length + ' mes(es)');
+  est.style.color = tab.malas.length ? 'var(--warn)' : 'var(--muted)';
+  est.textContent = 'Se usará: ' + partes.join(' · ') + ' · margen ' + margen + ' %.' + (tab.malas.length ? ' No entendí ' + tab.malas.length + ' línea(s): ' + tab.malas.slice(0, 2).join(' / ') + (tab.malas.length > 2 ? '…' : '') : '') + (hayUsd ? '' : ' (No hay documentos en dólares cargados.)');
+  try{ localStorage.setItem('ec_pd_tc', JSON.stringify({ ref: document.getElementById('pdTcRef').value, margen: document.getElementById('pdTcMargen').value, tabla: document.getElementById('pdTcTabla').value })); }catch(e){}
+  return { ref, margen, dias: tab.dias, meses: tab.meses };
+}
+(function pdTcRestore(){
+  try{
+    const g = JSON.parse(localStorage.getItem('ec_pd_tc') || 'null');
+    if(!g) return;
+    if(g.ref) document.getElementById('pdTcRef').value = g.ref;
+    if(g.margen) document.getElementById('pdTcMargen').value = g.margen;
+    if(g.tabla) document.getElementById('pdTcTabla').value = g.tabla;
+    if(g.ref || g.tabla) document.getElementById('pdTcBox').open = true;
+  }catch(e){}
+})();
+['pdTcRef', 'pdTcMargen', 'pdTcTabla'].forEach(id => document.getElementById(id).addEventListener('input', () => { pdTcPayload(); }));
+
 async function cruzarDocumentos(){
   const tolerancia = parseFloat(pdTolerancia.value) || 0;
+  const tc = pdTcPayload();
   try{
-    const d = await EC.call('crossDocs', { movements: pdMovements, docs: pendingDocs, tolerancia }, { heavy: true, label: 'Cruzando con los documentos pendientes…', btn: pdCruzarBtn });
+    const d = await EC.call('crossDocs', Object.assign({ movements: pdMovements, docs: pendingDocs, tolerancia }, tc ? { tc } : {}), { heavy: true, label: 'Cruzando con los documentos pendientes…', btn: pdCruzarBtn });
     pdResults = d.results || [];
     recomputePdDuplicates();
     renderPdTable();
+    if(tc){
+      if(!d.tc) toast('El servidor todavía no usa el tipo de cambio: copia el Code.gs nuevo (versión 1.6.3) en tu proyecto de Apps Script y vuelve a implementar la versión.', 'warn');
+      else if(d.tc.aprox) toast(`${d.tc.aprox} pago(s) calzaron con documentos en dólares por tipo de cambio aproximado: quedaron como «Sugerencia», revísalos.`, 'ok');
+    }
   }catch(e){ ecFail(e); }
 }
 
@@ -9072,10 +9150,15 @@ function docsClassify(t){
     const rhA = has(/recibo/) && has(/renta|bruto|bruta|neto|neta|honorario|importe|monto|total/);
     const rhB = has(/renta bruta|monto bruto|importe bruto/) && has(/renta neta|monto neto|importe neto|neto/);
     const rhC = /(^|[^a-z])(rh|rhe)([^a-z]|$)|honorario/i.test(nom) && has(/fecha/) && has(/numero|nro|recibo|comprobante|serie/) && has(/bruto|neto|monto|importe|total|honorario/);
-    if(rhA || rhB || rhC) return { kind: 'rh', idx: i, headers: aoa[i] };
+    /* v1.7.15: el TXT de SUNAT se reconoce también solo por sus títulos «Nro. Doc. Emitido» + «Nro. Doc. Emisor», aunque falten las columnas de renta */
+    const rhD = has(/^(nro|numero|n) doc emitido$/) && has(/doc emisor|emisor$/);
+    const rhE = has(/^tipo doc emitido$/) && has(/^estado doc emitido$/);
+    if(rhA || rhB || rhC || rhD || rhE) return { kind: 'rh', idx: i, headers: aoa[i] };
   }
   const hl = docsHeaderless(aoa);
   if(hl) return hl;
+  const hr = docsRhHeaderless(aoa);
+  if(hr) return hr;
   return { kind: 'generico' };
 }
 
@@ -9103,6 +9186,18 @@ function docsHeaderless(aoa){
   if(nCom >= good.length * 0.8 && nCom >= nVen) return { kind: 'compras', idx: -1, headers: DOCS_HDR_COMPRAS, headerless: true };
   if(nVen >= good.length * 0.8) return { kind: 'ventas', idx: -1, headers: DOCS_HDR_VENTAS, headerless: true };
   return null;
+}
+
+/* v1.7.15: TXT de recibos por honorarios de SUNAT sin la fila de títulos (fecha | RH | E001-50 | estado | RUC | 10… | nombre | … | moneda | bruta | impuesto | neta | pendiente) */
+const DOCS_HDR_RH = ['Fecha de Emisión', 'Tipo Doc. Emitido', 'Nro. Doc. Emitido', 'Estado Doc. Emitido', 'Tipo de Doc. Emisor', 'Nro. Doc. Emisor', 'Apellidos y Nombres, Denominación o Razón Social del Emisor',
+  'Tipo de Renta', 'Gratuito', 'Descripción', 'Observación', 'Moneda de Operación', 'Renta Bruta', 'Impuesto a la Renta', 'Renta Neta', 'Monto Neto Pendiente de Pago'];
+function docsRhHeaderless(aoa){
+  const rows = aoa.slice(0, 60).filter(r => r && r.length >= 13);
+  if(!rows.length) return null;
+  const isDate = s => /^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}$/.test(docsStr(s)) || /^\d{4}-\d{2}-\d{2}/.test(docsStr(s));
+  const good = rows.filter(r => isDate(r[0]) && /^(RH|RHE|02)$/i.test(docsStr(r[1])) && /^[A-Z]?\d{1,4}-\d+$/i.test(docsStr(r[2])) && /^\d{8,11}$/.test(docsStr(r[5])));
+  if(!good.length || good.length < rows.length * 0.7) return null;
+  return { kind: 'rh', idx: -1, headers: DOCS_HDR_RH, headerless: true };
 }
 
 /* ---------- v1.7.8: registro de ventas o de compras en asientos (la hoja de importación de la contabilidad) ----------
@@ -9230,11 +9325,15 @@ function docsRh(cl, aoa){
     nombre: f(/^(apellidos|nombres?|razon|prestador|emisor|contribuyente|proveedor)/)
   };
   const docs = []; let dmin = 0, dmax = 0;
+  const st = { filas: 0, anuladas: 0, sinMonto: 0, faltan: [] };
+  if(ix.nro < 0) st.faltan.push('número del recibo');
+  if(ix.neto < 0 && ix.bruto < 0 && ix.pend < 0) st.faltan.push('monto (renta neta o bruta)');
   for(let r = cl.idx + 1; r < aoa.length; r++){
     const row = aoa[r]; if(!row || !row.length) continue;
     const nrodoc = ix.nro >= 0 ? docsStr(row[ix.nro]) : '';
     if(!nrodoc || !/\d/.test(nrodoc)) continue;
-    if(ix.est >= 0){ const e = dnorm(docsStr(row[ix.est])); if(/anul|baja|extorn|deshech/.test(e) && !/^no (esta )?(anul|dado de baja)/.test(e)) continue; }
+    st.filas++;
+    if(ix.est >= 0){ const e = dnorm(docsStr(row[ix.est])); if(/anul|baja|extorn|deshech/.test(e) && !/^no (esta )?(anul|dado de baja)/.test(e)){ st.anuladas++; continue; } }
     /* Lo que hay que pagar es la renta neta (bruta − retención). El «Monto neto pendiente de pago» de SUNAT casi siempre viene en 0.00 aunque el recibo siga sin pagarse en el banco:
        solo se usa si el reporte no trae ni la renta neta ni la bruta. */
     let monto = 0;
@@ -9242,7 +9341,7 @@ function docsRh(cl, aoa){
     else if(ix.bruto >= 0 && docsStr(row[ix.bruto]) !== '') monto = docsNum(row[ix.bruto]) - (ix.ret >= 0 ? Math.abs(docsNum(row[ix.ret])) : 0);
     else if(ix.pend >= 0 && docsStr(row[ix.pend]) !== '') monto = docsNum(row[ix.pend]);
     monto = Math.round(Math.abs(monto) * 100) / 100;
-    if(!monto) continue;
+    if(!monto){ st.sinMonto++; continue; }
     const mon = ix.mon >= 0 && /usd|d[oó]lar|^us/i.test(docsStr(row[ix.mon])) ? 'USD' : 'PEN';
     const fecha = ix.fecha >= 0 ? docsFecha(row[ix.fecha]) : '';
     if(fecha){ const k = +fecha.slice(6) * 10000 + +fecha.slice(3, 5) * 100 + +fecha.slice(0, 2); if(!dmin || k < dmin) dmin = k; if(k > dmax) dmax = k; }
@@ -9253,7 +9352,7 @@ function docsRh(cl, aoa){
       nombre: ix.nombre >= 0 ? docsStr(row[ix.nombre]) : '', used: false, fuente: 'RH'
     });
   }
-  return { docs, omit: 0, dmin, dmax, fuente: 'RH' };
+  return { docs, omit: 0, dmin, dmax, fuente: 'RH', stats: st, cols: cl.headers.filter(Boolean).map(x => String(x).slice(0, 28)) };
 }
 
 /* ---------- reporte de otro sistema contable ---------- */
@@ -9355,17 +9454,27 @@ async function docsAutoGeneric(rep, nombre){
 
 /* ---------- cargar uno o varios archivos ---------- */
 async function docsLoad(files){
-  const out = { sources: [], generic: [], skipped: [], errors: [] };
+  const out = { sources: [], generic: [], skipped: [], errors: [], notes: [] };
+  const colsVistas = aoa => { const r = (aoa || []).slice(0, 40).find(x => (x || []).filter(c => docsStr(c)).length >= 3); return r ? r.map(c => docsStr(c).slice(0, 26)).filter(Boolean).slice(0, 14).join(' | ') : ''; };
   for(const file of files){
     let tables;
     try{ tables = await docsTables(file.name, new Uint8Array(await file.arrayBuffer()), 0); }
     catch(e){ out.errors.push(file.name + ': ' + (e && e.message || e)); continue; }
-    if(!tables.length){ out.skipped.push(file.name); continue; }
+    if(!tables.length){ out.skipped.push(file.name); out.notes.push(file.name + ': el archivo está vacío o tiene una sola línea.'); continue; }
     const hechos = [], gen = [];
     for(const t of tables){
       const cl = docsClassify(t);
       if(cl.kind === 'compras' || cl.kind === 'ventas') hechos.push(Object.assign({ file: t.file }, docsSire(cl, t.aoa)));
-      else if(cl.kind === 'rh') hechos.push(Object.assign({ file: t.file }, docsRh(cl, t.aoa)));
+      else if(cl.kind === 'rh'){
+        const rh = docsRh(cl, t.aoa);
+        hechos.push(Object.assign({ file: t.file }, rh));
+        const st = rh.stats, nom = t.file.split(/[\/›]/).pop().trim();
+        if(!rh.docs.length){
+          out.notes.push(nom + ': lo reconocí como recibos por honorarios de SUNAT, pero no saqué ningún recibo' + (st.faltan.length ? ' (no encontré la columna de ' + st.faltan.join(' ni ') + ')' : (st.filas ? ' (' + st.filas + ' fila(s) leída(s): ' + (st.anuladas ? st.anuladas + ' anulada(s)' : '') + (st.anuladas && st.sinMonto ? ' y ' : '') + (st.sinMonto ? st.sinMonto + ' sin monto' : '') + ')' : ' (ninguna fila con número de recibo)')) + '. Columnas que vi: ' + rh.cols.join(' | ') + '.');
+        } else if(st.anuladas || st.sinMonto){
+          out.notes.push(nom + ': ' + rh.docs.length + ' recibo(s)' + (st.anuladas ? ', ' + st.anuladas + ' anulado(s) no se cargaron' : '') + (st.sinMonto ? ', ' + st.sinMonto + ' sin monto a pagar no se cargaron' : '') + '.');
+        }
+      }
       else if(cl.kind === 'asientos') docsAsientos(cl, t.aoa).forEach(s => hechos.push(Object.assign({ file: t.file }, s)));
       else gen.push(t);
     }
@@ -9374,7 +9483,7 @@ async function docsLoad(files){
       const t = gen[0];
       const rep = await docsDetect(t.aoa);
       if(rep && rep.rows && rep.rows.length) out.generic.push({ file: t.file, rep, headerRowIdx: rep.headerRowIdx });
-      else out.skipped.push(file.name);
+      else { out.skipped.push(file.name); const cv = colsVistas(t.aoa); if(cv) out.notes.push(file.name + ': no reconocí el formato. Columnas que vi: ' + cv + '.'); }
     }
   }
   return out;
@@ -9454,7 +9563,8 @@ function docsResumen(r, mg){
   if(mg && mg.replRh) t += ` ${mg.replRh.toLocaleString('en-US')} recibo(s) por honorarios del SIRE se reemplazaron por el RH de SUNAT, que trae la renta neta a pagar.`;
   if(mg && mg.sum) t += ` ${mg.sum.toLocaleString('en-US')} línea(s) repetida(s) dentro del reporte se sumaron al mismo comprobante.`;
   if(omit) t += ` Omití ${omit.toLocaleString('en-US')} boleta(s) y ticket(s) (marca «Incluir boletas y tickets» y vuelve a subir si los necesitas).`;
-  if(r.skipped.length) t += ' Sin tabla reconocible: ' + r.skipped.join(', ') + '.';
+  if(r.skipped.length && !(r.notes || []).length) t += ' Sin tabla reconocible: ' + r.skipped.join(', ') + '.';
+  if((r.notes || []).length) t += ' ' + r.notes.join(' ');
   if(r.errors.length) t += ' ' + r.errors.join(' ');
   return t.trim();
 }
