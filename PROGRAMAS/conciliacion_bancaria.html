@@ -119,9 +119,12 @@
   }
   .dropzone:hover, .dropzone.drag{border-color:var(--accent-ink); background:var(--accent-bg); color:var(--text);}
   input[type=file]{display:none;}
-  .filelist{font-size:12px; color:var(--muted); margin-bottom:10px; max-height:120px; overflow:auto;}
+  .filelist{font-size:12px; color:var(--muted); margin-bottom:10px; max-height:300px; overflow:auto;}
   .filelist div{padding:4px 0; border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; gap:6px;}
   .filelist span.del{color:var(--bad); cursor:pointer;}
+  .filelist div.fq{flex-wrap:wrap; align-items:flex-start;}
+  .filelist .fq-n{flex:1; min-width:0; overflow-wrap:anywhere;}
+  .filelist input.fq-cta{flex:1 1 100%; width:100%; margin:2px 0 2px; padding:4px 8px; font-size:12px;}
 
   /* ---------- Botones: indigo = accion principal, turquesa = exportar/confirmar ---------- */
   button{
@@ -1133,7 +1136,7 @@ button.icon{padding:7px 8px;}
 button:disabled{opacity:.5;}
 .dropzone{border:1.5px dashed var(--border); border-radius:9px; background:var(--panel2); padding:22px 14px; color:var(--muted); font-size:13.5px;}
 .dropzone:hover, .dropzone.drag{border-color:var(--accent-ink); background:var(--accent-bg); color:var(--text);}
-.filelist{font-size:12.5px; max-height:140px;}
+.filelist{font-size:12.5px; max-height:300px;}
 .filelist div{padding:5px 0;}
 #cancelProcBtn{margin-top:8px;}
 .status{margin-top:10px;}
@@ -1741,6 +1744,7 @@ body.gate-open{overflow:hidden;}
             <th class="num col-saldo" style="width:120px;">Saldo</th>
             <th style="width:90px;">Banco</th>
             <th style="width:70px;">Moneda</th>
+            <th style="width:76px;" title="Últimos dígitos de la cuenta bancaria (BCP: se lee solo del PDF). Distingue varias cuentas del mismo banco y moneda; en el asiento sale como Código de Anexo del banco.">Cta. banc.</th>
             <th style="width:100px;">Cuenta Cont.</th>
             <th style="width:100px;">Anexo/RUC</th>
             <th style="width:80px;">Tipo Doc.</th>
@@ -2878,7 +2882,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.15';
+const EC_CLIENT_VERSION = '1.7.17';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -3389,7 +3393,7 @@ function cfgPayload(){
 
 /* Solo los campos que el servidor necesita para revisar movimientos (menos datos por pedido). */
 function leanMov(m, conCuenta){
-  const o = { fecha: m.fecha, descripcion: m.descripcion, operacion: m.operacion, cargo: m.cargo, abono: m.abono, saldo: m.saldo, banco: m.banco, moneda: m.moneda, _periodKey: m._periodKey, traspaso: m.traspaso };
+  const o = { fecha: m.fecha, descripcion: m.descripcion, operacion: m.operacion, cargo: m.cargo, abono: m.abono, saldo: m.saldo, banco: m.banco, moneda: m.moneda, cuentaBanco: m.cuentaBanco, _periodKey: m._periodKey, traspaso: m.traspaso };
   if(conCuenta) o.cuentaContable = m.cuentaContable;
   return o;
 }
@@ -4036,6 +4040,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs
 
 
 let files = [];
+/* Terminación de la cuenta bancaria que se escribe a mano para cada PDF de la cola (File -> texto). Si el PDF la trae (BCP), se lee sola. */
+const fileCuenta = new Map();
 let movements = [];
 // Nombres de archivo ya procesados en esta sesión (persistido junto con todo lo demás) --
 // sirve para avisar si Eduardo sube por error el mismo extracto dos veces, lo que duplicaría
@@ -4142,7 +4148,15 @@ function saveExtState(){
   try{ diaBakSchedule(); }catch(e){}
 }
 
-function acctKeyOf(m){ return normalizeBankCode(m && m.banco) + '|' + normalizeMoneda(m && m.moneda); }
+/* Terminación de la cuenta bancaria (últimos dígitos): solo letras y números, en mayúsculas, hasta 12. Igual que en el servidor. */
+function ctaBancoCorta(v){ return String(v == null ? '' : v).replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 12); }
+/* Una cuenta = banco + moneda + (si se conoce) terminación de la cuenta bancaria: "BCP|PEN|41".
+   Así dos cuentas del mismo banco y moneda del mismo cliente no se mezclan en el cuadre mensual, los controles ni las transferencias.
+   Sin terminación la clave es la de siempre ("BCP|PEN"), y los proyectos guardados antes siguen igual. */
+function acctKeyOf(m){
+  const cta = ctaBancoCorta(m && m.cuentaBanco);
+  return normalizeBankCode(m && m.banco) + '|' + normalizeMoneda(m && m.moneda) + (cta ? '|' + cta : '');
+}
 
 /* Las verificaciones de periodo se identifican por CUENTA (banco + moneda) y mes:
    "BBVA|PEN|2026-09". Antes la clave era solo "2026-09", y con dos bancos en el mismo mes
@@ -4261,11 +4275,22 @@ function renderFileList(){
   fileList.innerHTML = '';
   files.forEach((f, i) => {
     const div = document.createElement('div');
-    div.innerHTML = `<span>${f.name}</span><span class="del" data-i="${i}">✕</span>`;
+    div.className = 'fq';
+    div.innerHTML = `<span class="fq-n">${escapeHtml(f.name)}</span><span class="del" data-i="${i}">✕</span>` +
+      `<input type="text" class="fq-cta" data-i="${i}" maxlength="12" autocomplete="off" placeholder="Cuenta bancaria: últimos dígitos (opcional)" value="${escapeHtml(fileCuenta.get(f) || '')}" title="Si el cliente tiene varias cuentas en el mismo banco y moneda, escribe aquí los últimos dígitos de la cuenta de este PDF (ej. 41). El BCP trae el número de cuenta en el PDF y se lee solo; si escribes algo aquí, manda lo escrito.">`;
     fileList.appendChild(div);
+  });
+  fileList.querySelectorAll('.fq-cta').forEach(el => {
+    el.addEventListener('input', () => {
+      const f = files[parseInt(el.dataset.i, 10)];
+      if(f) fileCuenta.set(f, ctaBancoCorta(el.value));
+    });
+    el.addEventListener('blur', () => { el.value = ctaBancoCorta(el.value); });
   });
   fileList.querySelectorAll('.del').forEach(el => {
     el.addEventListener('click', () => {
+      const f = files[parseInt(el.dataset.i, 10)];
+      if(f) fileCuenta.delete(f);
       files.splice(parseInt(el.dataset.i), 1);
       renderFileList();
       processBtn.disabled = files.length === 0;
@@ -4556,14 +4581,41 @@ processBtn.addEventListener('click', async () => {
     statusEl.textContent = log.concat([`Leyendo ${file.name}...`]).join('\n\n');
     try{
       const onProgress = (msg) => { statusEl.textContent = log.concat([`${file.name}: ${msg}`]).join('\n\n'); };
-      const { bank, results, opening, closingFromPDF, ocr, periodo, periodosPorPagina, logLine, reglas } = await serverProcessFile(file, bankSelect.value, onProgress);
+      const { bank, results, opening, closingFromPDF, ocr, periodo, periodosPorPagina, logLine, reglas, cuentaBanco: ctaPdf, cuentaBancoNum: ctaNumPdf } = await serverProcessFile(file, bankSelect.value, onProgress);
       reglasTotal += (reglas || 0);
       results.forEach(r => { r.moneda = r.moneda || monedaDefault.value; });
-      // Cuenta (banco + moneda) a la que pertenece este archivo: las verificaciones de periodo
-      // se guardan por cuenta y mes, para que dos bancos en el mismo mes no se pisen.
-      const acct = acctKeyOf(results[0] || { banco: bank, moneda: monedaDefault.value });
+      // Cuenta bancaria dentro del banco y la moneda: lo que escribió el usuario para este PDF manda; si no,
+      // la que trae el propio PDF (BCP: «Código de cuenta»). Sin ninguna de las dos, la cuenta queda como siempre (banco + moneda).
+      const ctaManual = ctaBancoCorta(fileCuenta.get(file));
+      const ctaNum = ctaManual ? '' : String(ctaNumPdf || '');
+      let cta = ctaManual || ctaBancoCorta(ctaPdf || (results[0] && results[0].cuentaBanco));
+      const avisosCta = [];
+      if(cta && ctaNum){
+        // dos cuentas distintas del mismo banco y moneda que terminan igual: se alarga la terminación de la nueva para que no se mezclen
+        const bk = acctKeyOf({ banco: (results[0] && results[0].banco) || bank, moneda: (results[0] && results[0].moneda) || monedaDefault.value });
+        const otrasNums = new Set();
+        movements.concat(allNew).forEach(x => {
+          if(x.cuentaBancoNum && x.cuentaBancoNum !== ctaNum && acctKeyOf({ banco: x.banco, moneda: x.moneda }) === bk && ctaBancoCorta(x.cuentaBanco) === cta) otrasNums.add(x.cuentaBancoNum);
+        });
+        if(otrasNums.size){
+          const dig = ctaNum.replace(/\D/g, '');
+          const usadas = new Set(movements.concat(allNew).filter(x => acctKeyOf({ banco: x.banco, moneda: x.moneda }) === bk).map(x => ctaBancoCorta(x.cuentaBanco)));
+          const larga = [4, 6, 8, dig.length].map(n => dig.slice(-n)).find(t => !usadas.has(t)) || dig;
+          avisosCta.push(`⚠️ Otra cuenta ya cargada también termina en ${cta} (${Array.from(otrasNums).join(', ')}). A esta (${ctaNum}) le puse terminación ${larga} para que no se mezclen; puedes cambiarla en la columna «Cta. banc.».`);
+          cta = larga;
+        }
+      }
+      results.forEach(r => {
+        if(cta){ r.cuentaBanco = cta; if(ctaNumPdf && !ctaManual) r.cuentaBancoNum = ctaNumPdf; }
+        else if(r.cuentaBanco === undefined) r.cuentaBanco = '';
+      });
+      // Cuenta (banco + moneda + terminación) a la que pertenece este archivo: las verificaciones de periodo
+      // se guardan por cuenta y mes, para que dos cuentas en el mismo mes no se pisen.
+      const acct = acctKeyOf(results[0] || { banco: bank, moneda: monedaDefault.value, cuentaBanco: cta });
       allNew = allNew.concat(results);
       log.push((ocr ? '[OCR] ' : '') + logLine);
+      if(ctaManual) log.push(`   Cuenta bancaria: terminación ${ctaManual} (la escribiste tú).`);
+      avisosCta.forEach(a => log.push(a));
       processedFileNames.add(file.name);
       // Si el archivo trae varios periodos (un mes por p\u00e1gina), se registra CADA uno por
       // separado en el cuadre mensual; si trae uno solo (lo usual), se registra ese \u00fanico.
@@ -4572,7 +4624,7 @@ processBtn.addEventListener('click', async () => {
         const key = `${acct}|${ym}`;
         const prev = periodVerifications[key];
         if(prev && prev.fileName !== file.name){
-          log.push(`\u26a0\ufe0f ${ymLabel(ym)} de ${acctLabel(acct)} ya estaba cargado desde "${prev.fileName}". Los movimientos de ambos archivos quedan en la tabla y pueden duplicarse: revisa los controles de integridad.`);
+          log.push(`\u26a0\ufe0f ${ymLabel(ym)} de ${acctLabel(acct)} ya estaba cargado desde "${prev.fileName}". Los movimientos de ambos archivos quedan en la tabla y pueden duplicarse: revisa los controles de integridad. Si en realidad es OTRA cuenta del mismo banco, quita estos movimientos, escribe los últimos dígitos de cada cuenta en la cola de PDF y procésalos de nuevo.`);
         }
         periodVerifications[key] = { fileName: file.name, bank, acct, opening: opening_, closingFromPDF: closing_, periodo: per };
       };
@@ -4629,6 +4681,7 @@ function renderTable(){
       <td contenteditable="true" data-field="saldo" class="num col-saldo">${escapeHtml(m.saldo)}</td>
       <td contenteditable="true" data-field="banco">${escapeHtml(m.banco)}</td>
       <td contenteditable="true" data-field="moneda">${escapeHtml(m.moneda || 'PEN')}</td>
+      <td contenteditable="true" data-field="cuentaBanco"${m.cuentaBancoNum ? ` title="Cuenta ${escapeHtml(m.cuentaBancoNum)}"` : ''}>${escapeHtml(m.cuentaBanco)}</td>
       <td contenteditable="true" data-field="cuentaContable">${escapeHtml(m.cuentaContable)}</td>
       <td contenteditable="true" data-field="docAnexo">${escapeHtml(m.docAnexo)}</td>
       <td contenteditable="true" data-field="docTipo">${escapeHtml(m.docTipo)}</td>
@@ -4646,6 +4699,10 @@ function renderTable(){
       let val = e.target.textContent.trim();
       if(field === 'cargo' || field === 'abono' || field === 'saldo'){
         val = sanitizeAmountText(val);
+        e.target.textContent = val;
+      }
+      if(field === 'cuentaBanco'){
+        val = ctaBancoCorta(val);
         e.target.textContent = val;
       }
       if(field === 'docTipo' && val){
@@ -4688,7 +4745,39 @@ function renderTable(){
 
 /* Cada vez que cambian los datos se recalculan juntos: indicadores, cuadre mensual,
    controles de integridad, descripciones frecuentes y contadores de pestanas. */
+/* Si se cambia la terminación de la cuenta bancaria (o el banco/moneda) de los movimientos de un mes, el saldo inicial y final que leyó el PDF
+   tiene que seguir a esos movimientos: se pasa la verificación del mes a la cuenta nueva. Solo cuando la cuenta de origen se quedó sin
+   movimientos de ese mes y los movimientos están en UNA cuenta nueva del mismo banco y moneda que todavía no tiene verificación ese mes
+   (otra cuenta del mismo banco que sí tiene su verificación no cuenta). */
+function pvRealign(){
+  const keys = Object.keys(periodVerifications || {});
+  if(!keys.length) return false;
+  const base = a => String(a).split('|').slice(0, 2).join('|');
+  const porMes = new Map();   // "BANCO|MONEDA|ym" -> Map(cuenta -> n)
+  movements.forEach(m => {
+    if(!m._periodKey) return;
+    const a = acctKeyOf(m), k = base(a) + '|' + m._periodKey;
+    if(!porMes.has(k)) porMes.set(k, new Map());
+    const g = porMes.get(k);
+    g.set(a, (g.get(a) || 0) + 1);
+  });
+  let cambio = false;
+  keys.forEach(k => {
+    const { acct, ym } = pvSplitKey(k);
+    const g = porMes.get(base(acct) + '|' + ym);
+    if(!g || g.has(acct)) return;                                    // sigue teniendo movimientos: no se toca
+    const libres = Array.from(g.keys()).filter(a => !periodVerifications[a + '|' + ym]);
+    if(libres.length !== 1) return;                                  // ninguna o varias candidatas: no se adivina
+    const nk = libres[0] + '|' + ym;
+    periodVerifications[nk] = { ...periodVerifications[k], acct: libres[0] };
+    delete periodVerifications[k];
+    cambio = true;
+  });
+  return cambio;
+}
+
 function refreshAnalytics(){
+  pvRealign();
   updateTotalsBadges();
   renderMonthlyReconciliation();
   renderControls();
@@ -4705,7 +4794,7 @@ function refreshAnalytics(){
    Se combinan: texto libre + filtro rapido (sin cuenta / con cuenta / abonos / cargos)
    + mes tocado en el cuadre + filas de un control. Se reaplica solo tras cada dibujo. */
 function movText(m){
-  return [m.fecha, m.descripcion, m.operacion, m.abono, m.cargo, m.saldo, m.banco, m.moneda,
+  return [m.fecha, m.descripcion, m.operacion, m.abono, m.cargo, m.saldo, m.banco, m.moneda, m.cuentaBanco,
           m.cuentaContable, m.docAnexo, m.docTipo, m.docNroDoc].join(' ').toLowerCase();
 }
 
@@ -4912,7 +5001,7 @@ const BANK_LABELS = { BCP:'BCP', BBVA:'BBVA', INTERBANK:'Interbank', SCOTIABANK:
 
 function acctLabel(acct){
   const parts = String(acct || '').split('|');
-  return (BANK_LABELS[parts[0]] || parts[0] || 'Cuenta') + (parts[1] === 'USD' ? ' · Dólares' : ' · Soles');
+  return (BANK_LABELS[parts[0]] || parts[0] || 'Cuenta') + (parts[1] === 'USD' ? ' · Dólares' : ' · Soles') + (parts[2] ? ' · cta. ' + parts[2] : '');
 }
 function ymLabel(ym){
   const p = String(ym || '').split('-');
@@ -5066,7 +5155,7 @@ function escapeHtml(s){
 }
 
 document.getElementById('addRowBtn').addEventListener('click', () => {
-  movements.push({fecha:'', descripcion:'', operacion:'', cargo:'', abono:'', saldo:'', banco:'', cuentaContable:'', docTipo:'', docNroDoc:'', docAnexo:'', moneda: monedaDefault.value});
+  movements.push({fecha:'', descripcion:'', operacion:'', cargo:'', abono:'', saldo:'', banco:'', cuentaBanco:'', cuentaContable:'', docTipo:'', docNroDoc:'', docAnexo:'', moneda: monedaDefault.value});
   renderTable();
 });
 
@@ -5082,6 +5171,7 @@ exportBtn.addEventListener('click', () => {
     Saldo: m.saldo ? parseFloat(m.saldo) : '',
     Banco: m.banco,
     Moneda: m.moneda || 'PEN',
+    'Cuenta Bancaria': m.cuentaBanco || '',
     'Cuenta Contable': m.cuentaContable || '',
     'Anexo/RUC': m.docAnexo || '',
     'Tipo Doc.': m.docTipo || '',
@@ -5089,7 +5179,7 @@ exportBtn.addEventListener('click', () => {
     Traspaso: m.traspaso || ''
   }));
   const ws = XLSX.utils.json_to_sheet(data);
-  ws['!cols'] = [{wch:12},{wch:45},{wch:12},{wch:13},{wch:13},{wch:14},{wch:14},{wch:9},{wch:14},{wch:16},{wch:12},{wch:10}];
+  ws['!cols'] = [{wch:12},{wch:45},{wch:12},{wch:13},{wch:13},{wch:14},{wch:14},{wch:9},{wch:14},{wch:14},{wch:16},{wch:12},{wch:10}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Movimientos');
   const today = new Date().toISOString().slice(0,10);
@@ -5461,14 +5551,14 @@ pdExportBtn.addEventListener('click', () => {
   const data = pdResults.map(r => ({
     Fecha: r.fecha, Descripci\u00f3n: r.descripcion, 'N\u00b0 Operaci\u00f3n': r.operacion,
     Abono: r.abono ? parseFloat(r.abono) : '', Cargo: r.cargo ? parseFloat(r.cargo) : '',
-    Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda,
+    Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda, 'Cuenta Bancaria': r.cuentaBanco || '',
     'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N\u00b0 Doc.': r.docNroDoc,
     'Importes por comprobante': r.docMontos || '', 'Sin documento': r.docResto || '', 'Comisi\u00f3n 639101': r.docComision || '',
     Estado: r.estado, 'Nota del cruce': r.sugNota || '',
     Traspaso: r.traspaso || ''
   }));
   const ws = XLSX.utils.json_to_sheet(data);
-  ws['!cols'] = [{wch:12},{wch:40},{wch:12},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:16},{wch:12},{wch:22},{wch:22},{wch:12},{wch:12},{wch:14},{wch:60},{wch:14}];
+  ws['!cols'] = [{wch:12},{wch:40},{wch:12},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:14},{wch:16},{wch:12},{wch:22},{wch:22},{wch:12},{wch:12},{wch:14},{wch:60},{wch:14}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Cruce');
   const today = new Date().toISOString().slice(0,10);
@@ -5672,6 +5762,30 @@ function cleanAnexo(a){
 
 
 const CONCAR_HEADERS = ['Campo','Sub Diario','N\u00famero de Comprobante','Fecha de Comprobante','C\u00f3digo de Moneda','Glosa Principal','Tipo de Cambio','Tipo de Conversi\u00f3n','Flag de Conversi\u00f3n de Moneda','Fecha Tipo de Cambio','Cuenta Contable','C\u00f3digo de Anexo','C\u00f3digo de Centro de Costo','Debe / Haber','Importe Original','Importe en D\u00f3lares','Importe en Soles','Tipo de Documento','N\u00famero de Documento','Fecha de Documento','Fecha de Vencimiento','C\u00f3digo de Area','Glosa Detalle','C\u00f3digo de Anexo Auxiliar','Medio de Pago'];
+
+/* ---------- Estructura fija del formato de importación del sistema contable ----------
+   Son 41 columnas (A–AO) y TRES filas de encabezado: 1 = títulos, 2 = «Restricciones», 3 = «Tamaño/Formato»; los datos empiezan en la fila 4.
+   Es la misma en todas las empresas (copiada tal cual de los archivos reales de ventas y de ajuste). Lo que la herramienta agrega para el usuario
+   («Revisar», «Nota de revisión») va siempre DESPUÉS de la última columna (AP en adelante), nunca dentro de las 41. */
+const CONCAR_HEADERS_EXT = ['Tipo de Documento de Referencia', 'Número de Documento Referencia', 'Fecha Documento Referencia', 'Nro Máq. Registradora Tipo Doc. Ref.', 'Base Imponible Documento Referencia',
+  'IGV Documento Provisión', 'Tipo Referencia en estado MQ', 'Número Serie Caja Registradora', 'Fecha de Operación', 'Tipo de Tasa', 'Tasa Detracción/Percepción',
+  'Importe Base Detracción/Percepción Dólares', 'Importe Base Detracción/Percepción Soles', "Tipo Cambio para 'F'", 'Importe de IGV sin derecho crédito fiscal', 'Tasa IGV'];
+const CONCAR_HEADERS_41 = CONCAR_HEADERS.concat(CONCAR_HEADERS_EXT);
+const CONCAR_RESTRICCIONES = ["Restricciones", "Ver T.G. 02", "Los dos primeros dígitos son el mes y los otros 4 siguientes un correlativo", null, "Ver T.G. 03", null, "Llenar  solo si Tipo de Conversión es 'C'. Debe estar entre >=0 y <=9999.999999", "Solo: 'C'= Especial, 'M'=Compra, 'V'=Venta , 'F' De acuerdo a fecha", "Solo: 'S' = Si se convierte, 'N'= No se convierte", "Si  Tipo de Conversión 'F'", "Debe existir en el Plan de Cuentas", "Si Cuenta Contable tiene seleccionado Tipo de Anexo, debe existir en la tabla de Anexos", "Si Cuenta Contable tiene habilitado C. Costo, Ver T.G. 05", " 'D' ó 'H'", "Importe original de la cuenta contable. Obligatorio, debe estar entre >=0 y <=99999999999.99 ", "Importe de la Cuenta Contable en Dólares. Obligatorio si Flag de Conversión de Moneda esta en 'N', debe estar entre >=0 y <=99999999999.99 ", "Importe de la Cuenta Contable en Soles. Obligatorio si Flag de Conversión de Moneda esta en 'N', debe estra entre >=0 y <=99999999999.99 ", "Si Cuenta Contable tiene habilitado el Documento Referencia Ver T.G. 06", "Si Cuenta Contable tiene habilitado el Documento Referencia Incluye Serie y Número", "Si Cuenta Contable tiene habilitado el Documento Referencia", "Si Cuenta Contable tiene habilitada la Fecha de Vencimiento", "Si Cuenta Contable tiene habilitada el Area. Ver T.G. 26", null, "Si Cuenta Contable tiene seleccionado Tipo de Anexo Referencia", "Si Cuenta Contable tiene habilitado Tipo Medio Pago. Ver T.G. 'S1'", "Si Tipo de Documento es 'NA' ó 'ND' Ver T.G. 06", "Si Tipo de Documento es 'NC', 'NA' ó 'ND', incluye Serie y Número", "Si Tipo de Documento es 'NC', 'NA' ó 'ND'", "Si Tipo de Documento es 'NC', 'NA' ó 'ND'. Solo cuando el Tipo Documento de Referencia 'TK'", "Si Tipo de Documento es 'NC', 'NA' ó 'ND'", "Si Tipo de Documento es 'NC', 'NA' ó 'ND'", "Si la Cuenta Contable tiene Habilitado Documento Referencia 2 y  Tipo de Documento es 'TK'", "Si la Cuenta Contable teien Habilitado Documento Referencia 2 y  Tipo de Documento es 'TK'", "Si la Cuenta Contable tiene Habilitado Documento Referencia 2. Cuando Tipo de Documento es 'TK', consignar la fecha de emision del ticket", "Si la Cuenta Contable tiene configurada la Tasa:  Si es '1' ver T.G. 28 y '2' ver T.G. 29", "Si la Cuenta Contable tiene conf. en Tasa:  Si es '1' ver T.G. 28 y '2' ver T.G. 29. Debe estar entre >=0 y <=999.99", "Si la Cuenta Contable tiene configurada la Tasa. Debe ser el importe total del documento y estar entre >=0 y <=99999999999.99", "Si la Cuenta Contable tiene configurada la Tasa. Debe ser el importe total del documento y estar entre >=0 y <=99999999999.99", "Especificar solo si Tipo Conversión es 'F'. Se permite 'M' Compra y 'V' Venta.", "Especificar solo para comprobantes de compras con IGV sin derecho de crédito Fiscal. Se detalle solo en la cuenta 42xxxx", "Obligatorio para comprobantes de compras, valores validos 0,10,18."];
+const CONCAR_TAMANOS = ["Tamaño/Formato", "4 Caracteres", "6 Caracteres", "dd/mm/aaaa", "2 Caracteres", "40 Caracteres", "Numérico 11, 6", "1 Caracteres", "1 Caracteres", "dd/mm/aaaa", "12 Caracteres", "18 Caracteres", "6 Caracteres", "1 Carácter", "Numérico 14,2", "Numérico 14,2", "Numérico 14,2", "2 Caracteres", "20 Caracteres", "dd/mm/aaaa", "dd/mm/aaaa", "3 Caracteres", "30 Caracteres", "18 Caracteres", "8 Caracteres", "2 Caracteres", "20 Caracteres", "dd/mm/aaaa", "20 Caracteres", "Numérico 14,2 ", "Numérico 14,2", " 'MQ'", "15 caracteres", "dd/mm/aaaa", "5 Caracteres", "Numérico 14,2", "Numérico 14,2", "Numérico 14,2", "1 Caracter", "Numérico 14,2", "Numérico 14,2"];
+/* data: arreglo de objetos {título: valor}; extra: títulos propios de la herramienta (van después de AO); numCols: columnas con formato 0.00 */
+function concarHoja(data, extra, numCols){
+  extra = extra || [];
+  const head = CONCAR_HEADERS_41.concat(extra), pad = extra.map(() => null);
+  const aoa = [head, CONCAR_RESTRICCIONES.concat(pad), CONCAR_TAMANOS.concat(pad)];
+  data.forEach(r => { aoa.push(head.map(h => { const v = r[h]; return v === undefined || v === null || v === '' ? null : v; })); });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  (numCols || []).forEach(h => {
+    const c = head.indexOf(h); if(c < 0) return;
+    for(let i = 3; i < aoa.length; i++){ const a = XLSX.utils.encode_cell({ r: i, c }); if(ws[a] && typeof ws[a].v === 'number') ws[a].z = '0.00'; }
+  });
+  return ws;
+}
 
 cgGenerarBtn.addEventListener('click', () => {
   const editados = new Set(cgRows.filter(r => r.editado).map(cgAsientoKey)).size;
@@ -6090,24 +6204,18 @@ cgBody.addEventListener('click', async e => {
 
 cgExportBtn.addEventListener('click', () => {
   cgNormalizar(); cgEvaluarTodo();
-  // "Revisar" (columna Z) = SI en TODAS las lineas del asiento por revisar (banco incluido), no solo en las
-  // lineas con el problema: asi al filtrar por SI se ve el asiento completo con su D y H.
+  // "Revisar" (columna AP, justo después de las 41 columnas del formato) = SI en TODAS las lineas del asiento por revisar (banco incluido),
+  // no solo en las lineas con el problema: asi al filtrar por SI se ve el asiento completo con su D y H. "Nota de revisión" va en AQ.
   const asientosRev = new Set(cgRows.filter(r => r.flagged).map(cgAsientoKey));
   const hayNotas = cgRows.some(r => r.nota);
   const data = cgRows.map(r => {
     const out = {};
     CONCAR_HEADERS.forEach(h => { out[h] = r[h] != null ? r[h] : ''; });
-    if(out['Importe Original'] === '') out['Importe Original'] = null;   // celda realmente vacia
     out['Revisar'] = asientosRev.has(cgAsientoKey(r)) ? 'SI' : '';
     if(hayNotas) out['Nota de revisión'] = r.nota || '';
     return out;
   });
-  const ws = XLSX.utils.json_to_sheet(data);
-  const importeColIdx = CONCAR_HEADERS.indexOf('Importe Original');
-  for(let r = 1; r <= data.length; r++){
-    const addr = XLSX.utils.encode_cell({ r, c: importeColIdx });
-    if(ws[addr] && typeof ws[addr].v === 'number') ws[addr].z = '0.00';
-  }
+  const ws = concarHoja(data, hayNotas ? ['Revisar', 'Nota de revisión'] : ['Revisar'], ['Importe Original']);   // importe vacío = celda realmente vacía
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'CONCAR');
   const today = new Date().toISOString().slice(0,10);
@@ -6284,7 +6392,7 @@ document.getElementById('tesExportBtn').addEventListener('click', () => {
   const misMovimientosHoja = misResultados.map(r => ({
     Fecha: r.fecha, Descripci\u00f3n: r.descripcion, 'N\u00b0 Operaci\u00f3n': r.operacion,
     Abono: r.abono ? parseFloat(r.abono) : '', Cargo: r.cargo ? parseFloat(r.cargo) : '',
-    Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda,
+    Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda, 'Cuenta Bancaria': r.cuentaBanco || '',
     'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N\u00b0 Doc.': r.docNroDoc,
     Estado: r.estado, 'Fecha (tesorer\u00eda)': r.tesFecha, 'Descripci\u00f3n (tesorer\u00eda)': r.tesDescripcion, 'N\u00b0 Operaci\u00f3n (tesorer\u00eda)': r.tesOperacion,
     'Cuenta Contable (tesorer\u00eda)': r.tesCuentaContable, 'Anexo/RUC (tesorer\u00eda)': r.tesAnexo, 'Tipo Doc. (tesorer\u00eda)': r.tesTipoDoc, 'N\u00b0 Doc. (tesorer\u00eda)': r.tesNroDoc
@@ -6303,7 +6411,7 @@ document.getElementById('tesExportBtn').addEventListener('click', () => {
 
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.json_to_sheet(misMovimientosHoja);
-  ws1['!cols'] = [{wch:12},{wch:35},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:16},{wch:12},{wch:10},{wch:12},{wch:14},{wch:35},{wch:14},{wch:16},{wch:16},{wch:12},{wch:12}];
+  ws1['!cols'] = [{wch:12},{wch:35},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:14},{wch:16},{wch:12},{wch:10},{wch:12},{wch:14},{wch:35},{wch:14},{wch:16},{wch:16},{wch:12},{wch:12}];
   const ws2 = XLSX.utils.json_to_sheet(tesoreriaSinCorresponder);
   ws2['!cols'] = [{wch:12},{wch:35},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:16},{wch:12},{wch:10}];
   XLSX.utils.book_append_sheet(wb, ws1, 'Mis Movimientos');
@@ -6587,7 +6695,7 @@ function updateSaveChip(){
 
 function resetWorkingData(){
   trfProposals = null; setView('mov');
-  files = []; movements = []; periodVerifications = {}; processedFileNames = new Set();
+  files = []; fileCuenta.clear(); movements = []; periodVerifications = {}; processedFileNames = new Set();
   pdMovements = []; pendingDocs = []; pendingDocsHeaders = []; pendingDocsRaw = []; pdResults = [];
   cgMovements = []; cgRows = []; cgFilter = 'all';
   tesMovimientos = []; tesoreriaMovimientos = []; tesResults = []; misResultados = [];
@@ -6834,14 +6942,9 @@ function fxExportar(){
   const data = fxRows.map(r => {
     const o = {};
     CONCAR_HEADERS.forEach(h => { o[h] = r[h] != null ? r[h] : ''; });
-    if(o['Importe Original'] === '') o['Importe Original'] = null;
     return o;
   });
-  const ws = XLSX.utils.json_to_sheet(data, { header: CONCAR_HEADERS });
-  ['Importe en Dólares', 'Importe en Soles'].forEach(h => {
-    const c = CONCAR_HEADERS.indexOf(h);
-    for(let r = 1; r <= data.length; r++){ const a = XLSX.utils.encode_cell({ r, c }); if(ws[a] && typeof ws[a].v === 'number') ws[a].z = '0.00'; }
-  });
+  const ws = concarHoja(data, [], ['Importe en Dólares', 'Importe en Soles']);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'CONCAR');
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(fxEl('fxFecha').value.trim());
@@ -6901,9 +7004,7 @@ let rvRows = new Map();        // clave del comprobante → fila compacta del SI
 let rvRes = null;              // respuesta del servidor {fijos, asientos, meses, avisos, ...}
 let rvBusy = false, rvTimer = null;
 const RV_CFG_IDS = ['rvSubdiario', 'rvCorrelativo', 'rvCtaCobrarPen', 'rvCtaCobrarUsd', 'rvCtaIgv', 'rvCtaGravado', 'rvCtaExonerado', 'rvCtaInafecto', 'rvCtaExportacion', 'rvCtaOtros', 'rvArea', 'rvMedioPago', 'rvAnexoVarios'];
-const RV_HEADERS = CONCAR_HEADERS.concat(['Tipo de Documento de Referencia', 'Número de Documento Referencia', 'Fecha Documento Referencia', 'Nro Máq. Registradora Tipo Doc. Ref.', 'Base Imponible Documento Referencia',
-  'IGV Documento Provisión', 'Tipo Referencia en estado MQ', 'Número Serie Caja Registradora', 'Fecha de Operación', 'Tipo de Tasa', 'Tasa Detracción/Percepción',
-  'Importe Base Detracción/Percepción Dólares', 'Importe Base Detracción/Percepción Soles', "Tipo Cambio para 'F'", 'Importe de IGV sin derecho crédito fiscal', 'Tasa IGV']);
+const RV_HEADERS = CONCAR_HEADERS_41;
 const rvEl = id => document.getElementById(id);
 const rvNum = x => (Number(x) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -7067,18 +7168,14 @@ function rvExportar(){
   if(!rvRes || !rvRes.asientos || !rvRes.asientos.length){ toast('Primero carga el registro de ventas.', 'warn'); return; }
   const mes = rvEl('rvMes').value, rows = rvExpandir(rvRes, mes);
   if(!rows.length){ toast('No hay líneas para ese mes.', 'warn'); return; }
-  const hayRev = rows.some(r => r.__rev), head = RV_HEADERS.concat(hayRev ? ['Revisar'] : []);
+  const hayRev = rows.some(r => r.__rev);
   const data = rows.map(r => {
     const o = {};
     RV_HEADERS.forEach(h => { if(r[h] !== undefined && r[h] !== '') o[h] = r[h]; });
     if(hayRev && r.__rev) o['Revisar'] = 'SI';
     return o;
   });
-  const ws = XLSX.utils.json_to_sheet(data, { header: head });
-  ['Importe Original', 'Importe en Dólares', 'Importe en Soles'].forEach(h => {
-    const c = head.indexOf(h);
-    for(let i = 1; i <= data.length; i++){ const a = XLSX.utils.encode_cell({ r: i, c }); if(ws[a] && typeof ws[a].v === 'number') ws[a].z = '0.00'; }
-  });
+  const ws = concarHoja(data, hayRev ? ['Revisar'] : [], ['Importe Original', 'Importe en Dólares', 'Importe en Soles']);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'RV');
   const ms = rvRes.meses.map(m => m.mes.replace('-', '')), tag = mes ? mes.replace('-', '') : (ms.length > 1 ? ms[0] + '-' + ms[ms.length - 1] : ms[0] || '');
@@ -12721,7 +12818,7 @@ const TAB_CLEAR = {
 function wipeTab(n){
   if(n === 1){
     trfProposals = null;
-    files = []; movements = []; periodVerifications = {}; processedFileNames = new Set();
+    files = []; fileCuenta.clear(); movements = []; periodVerifications = {}; processedFileNames = new Set();
     movFilter = { quick: 'all', period: null, rows: null, rowsLabel: '' };
     const si = document.getElementById('movSearchInput'); if(si) si.value = '';
     closeAssignBar();
@@ -13072,7 +13169,7 @@ function unpairTraspasoOf(m){
 
 function acctShort(m){
   const p = acctKeyOf(m).split('|');
-  return (BANK_LABELS[p[0]] || p[0]) + (p[1] === 'USD' ? ' US$' : '');
+  return (BANK_LABELS[p[0]] || p[0]) + (p[1] === 'USD' ? ' US$' : '') + (p[2] ? ' ' + p[2] : '');
 }
 
 function renderTransfers(){
@@ -13164,7 +13261,7 @@ function consultasData(){
     return {
       Fecha: m.fecha, 'Descripción': m.descripcion, 'N° Operación': m.operacion,
       Abono: m.abono ? f(m.abono) : '', Cargo: m.cargo ? f(m.cargo) : '', Saldo: m.saldo ? f(m.saldo) : '',
-      Banco: m.banco, Moneda: m.moneda || 'PEN',
+      Banco: m.banco, Moneda: m.moneda || 'PEN', 'Cuenta Bancaria': m.cuentaBanco || '',
       'Cuenta Contable': '', 'Anexo/RUC': m.docAnexo || '', 'Tipo Doc.': m.docTipo || '', 'N° Doc.': m.docNroDoc || '',
       'Respuesta del cliente': ''
     };
@@ -13186,7 +13283,7 @@ function exportConsultas(){
   const d = consultasData();
   if(!d.filas.length){ toast('No hay movimientos sin cuenta: no queda nada por consultar.', 'warn'); return; }
   const ws = XLSX.utils.json_to_sheet(d.filas);
-  ws['!cols'] = [{wch:12},{wch:45},{wch:12},{wch:13},{wch:13},{wch:14},{wch:12},{wch:9},{wch:16},{wch:16},{wch:12},{wch:12},{wch:40}];
+  ws['!cols'] = [{wch:12},{wch:45},{wch:12},{wch:13},{wch:13},{wch:14},{wch:12},{wch:9},{wch:12},{wch:16},{wch:16},{wch:12},{wch:12},{wch:40}];
   const ws2 = XLSX.utils.json_to_sheet(d.resumen);
   ws2['!cols'] = [{wch:36},{wch:12},{wch:14},{wch:14},{wch:13},{wch:13},{wch:16}];
   const wb = XLSX.utils.book_new();
