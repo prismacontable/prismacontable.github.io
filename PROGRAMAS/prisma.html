@@ -5961,11 +5961,166 @@ function restaurarPlan(){
 function rucsPermitidos(){return (typeof SESION!=='undefined'&&SESION.rucs)?SESION.rucs:[];}
 function rucLibre(){const r=rucsPermitidos();return r.length===0||r.indexOf('*')>=0;}
 function selRuc(){
-  const r=rucsPermitidos().filter(x=>x!=='*');
-  if(rucLibre())
-    return '<input value="'+CFG.RUC+'" maxlength="11" inputmode="numeric" onchange="setEmpresa(\'ruc\',this.value)" style="width:140px;text-align:left;font-variant-numeric:tabular-nums">';
-  const ops=r.map(x=>'<option'+(x===CFG.RUC?' selected':'')+'>'+x+'</option>').join('');
-  return '<select onchange="setEmpresa(\'ruc\',this.value)" style="width:150px">'+ops+'</select>';}
+  return '<span class="rucbox"><input id="rucInp" value="'+escAttr_(CFG.RUC)+'" inputmode="text" autocomplete="off" spellcheck="false" '+
+    'placeholder="RUC o nombre" title="Escribe el RUC o parte del nombre de la empresa. Con la flecha o un clic ves las empresas de tu carpeta." '+
+    'onfocus="rucAbrir_(this)" onclick="rucAbrir_(this)" oninput="rucFiltrar_(this)" onkeydown="rucTecla_(event,this)" onchange="rucCambio_(this)" '+
+    'style="width:150px;text-align:left;font-variant-numeric:tabular-nums">'+
+    '<button type="button" class="rucfl" tabindex="-1" onmousedown="event.preventDefault()" onclick="rucAlternar_()" title="Ver empresas de la carpeta">&#9662;</button></span>';}
+/* --- lista desplegable de empresas -------------------------------------
+   Sale de las carpetas RUC (11 digitos) de la carpeta conectada: el nombre se
+   lee del ultimo mes guardado de cada una. Los nombres ya vistos se recuerdan
+   en este navegador (solo es una comodidad: el RUC lo valida setEmpresa). */
+const RUCN_KEY='prisma_rucs_nombres';
+const rucNorm_=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+function rucNombres_(){try{return JSON.parse(localStorage.getItem(RUCN_KEY)||'{}')||{};}catch(e){return{};}}
+function rucNombreGuardar_(ruc,nom){
+  if(!/^\d{11}$/.test(String(ruc||''))||!nom)return;
+  try{const c=rucNombres_();if(c[ruc]!==nom){c[ruc]=nom;localStorage.setItem(RUCN_KEY,JSON.stringify(c));}}catch(e){}}
+let RUC_LISTA=[],RUC_ESC=null,RUC_ACT=-1,RUC_ESTADO='';
+async function rucNombreDeDir_(h){
+  try{
+    const an=[];for await(const [k,v] of h.entries())if(v.kind==='directory'&&/^\d{4}$/.test(k))an.push([k,v]);
+    an.sort((x,y)=>y[0].localeCompare(x[0]));
+    for(const [,va] of an){
+      const pe=[];for await(const [k,v] of va.entries())if(v.kind==='directory'&&/^\d{6}$/.test(k))pe.push([k,v]);
+      pe.sort((x,y)=>y[0].localeCompare(x[0]));
+      for(const [kp,vp] of pe){
+        try{const fh=await vp.getFileHandle('planilla_'+kp+'.json');
+          const d=JSON.parse(await(await fh.getFile()).text());
+          const n=d&&d.empresa&&d.empresa.nombre;
+          if(n)return{nombre:String(n),ultimo:kp};}catch(e){}}}
+  }catch(e){}
+  return null;}
+async function rucEscanear_(){
+  const out=[];
+  if(!ROOT)return{items:out,estado:'sin-carpeta'};
+  let ok=false;try{ok=await permiso(ROOT,false);}catch(e){}
+  if(!ok)return{items:out,estado:'sin-permiso'};
+  const cand=[];
+  if(/^\d{11}$/.test(String(ROOT.name).trim()))cand.push([String(ROOT.name).trim(),ROOT]);
+  else{try{for await(const [k,v] of ROOT.entries())if(v.kind==='directory'&&/^\d{11}$/.test(k))cand.push([k,v]);}catch(e){}}
+  const cache=rucNombres_();
+  for(const [ruc,h] of cand){
+    const r=await rucNombreDeDir_(h);
+    if(r)rucNombreGuardar_(ruc,r.nombre);
+    out.push({ruc:ruc,nombre:r?r.nombre:(cache[ruc]||''),ultimo:r?r.ultimo:'',carpeta:true});}
+  return{items:out,estado:out.length?'ok':'vacia'};}
+function rucArmarLista_(){
+  const cache=rucNombres_(),vistos=new Set(),items=[];
+  const rest=rucLibre()?null:new Set(rucsPermitidos().filter(x=>x!=='*'));
+  const add=(ruc,nombre,ultimo,carpeta)=>{
+    if(vistos.has(ruc))return;
+    if(rest&&!rest.has(ruc))return;
+    vistos.add(ruc);items.push({ruc,nombre:nombre||cache[ruc]||'',ultimo:ultimo||'',carpeta:!!carpeta});};
+  (RUC_ESC&&RUC_ESC.items||[]).forEach(x=>add(x.ruc,x.nombre,x.ultimo,true));
+  if(rest)rest.forEach(r=>add(r,'','',false));
+  if(/^\d{11}$/.test(String(CFG.RUC||'')))add(CFG.RUC,CFG.EMP,'',false);
+  Object.keys(cache).forEach(r=>{if(rucLibre()&&!RUC_ESC)add(r,cache[r],'',false);});
+  items.sort((x,y)=>(x.nombre||'~').localeCompare(y.nombre||'~','es')||x.ruc.localeCompare(y.ruc));
+  return items;}
+function rucFiltrados_(q){
+  const n=rucNorm_(q);
+  if(!n)return RUC_LISTA;
+  const ps=n.split(/\s+/).filter(Boolean);
+  return RUC_LISTA.filter(x=>{const t=x.ruc+' '+rucNorm_(x.nombre);return ps.every(w=>t.indexOf(w)>=0);});}
+function rucPop_(){
+  let d=document.getElementById('rucPop');
+  if(!d){
+    if(!document.getElementById('rucPopCss')){
+      const st=document.createElement('style');st.id='rucPopCss';
+      st.textContent='.rucbox{display:inline-flex;align-items:stretch;gap:0}.rucbox input{border-top-right-radius:0!important;border-bottom-right-radius:0!important}'+
+        '.rucfl{border:1px solid var(--border2);border-left:0;background:var(--surface2);color:var(--ink2);cursor:pointer;padding:0 9px;border-radius:0 8px 8px 0;font-size:12px}.rucfl:hover{background:var(--hover);color:var(--ink)}'+
+        '#rucPop{position:fixed;z-index:99999;background:var(--surface);color:var(--ink);border:1px solid var(--border2);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.35);max-height:300px;overflow:auto;min-width:340px;padding:4px;font-size:12.5px}'+
+        '#rucPop .rucit{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:7px;cursor:pointer}#rucPop .rucit.on,#rucPop .rucit:hover{background:var(--hover)}'+
+        '#rucPop .rucit b{font-variant-numeric:tabular-nums;color:var(--tit);min-width:92px}#rucPop .rucit .nm{flex:1}#rucPop .rucit small{color:var(--ink3)}#rucPop .rucit.cur b::after{content:" \\2713";color:var(--green2)}'+
+        '#rucPop .rucmsg{padding:9px 11px;color:var(--ink2);font-size:12px}';
+      document.head.appendChild(st);}
+    d=document.createElement('div');d.id='rucPop';document.body.appendChild(d);
+    d.addEventListener('mousedown',e=>{
+      e.preventDefault();
+      const it=e.target.closest&&e.target.closest('.rucit');
+      if(it)rucElegir_(it.getAttribute('data-ruc'));});}
+  return d;}
+function rucPintar_(){
+  const inp=document.getElementById('rucInp'),d=rucPop_();
+  if(!inp){rucCerrar_();return;}
+  const q=inp===document.activeElement||RUC_ABIERTO?inp.value:'';
+  const esRuc=/^\d{11}$/.test(inp.value.trim());
+  const fl=esRuc&&inp.value.trim()===CFG.RUC?RUC_LISTA:rucFiltrados_(inp.value);
+  RUC_FILT=fl;if(RUC_ACT>=fl.length)RUC_ACT=fl.length-1;
+  let h='';
+  if(RUC_ESTADO==='cargando'&&!RUC_LISTA.length)h='<div class="rucmsg">Buscando empresas en la carpeta...</div>';
+  else if(!fl.length){
+    h='<div class="rucmsg">'+(inp.value.trim()?'Ninguna empresa coincide con "'+escAttr_(inp.value.trim())+'".':'No hay empresas todavia.')+
+      (!ROOT?' Conecta la carpeta de datos para ver tus empresas.':(RUC_ESC&&RUC_ESC.estado==='sin-permiso'?' Pulsa Sincronizar para dar permiso a la carpeta.':''))+
+      (/^\d{11}$/.test(inp.value.trim())?' Enter usa ese RUC.':'')+'</div>';}
+  else h=fl.map((x,i)=>'<div class="rucit'+(i===RUC_ACT?' on':'')+(x.ruc===CFG.RUC?' cur':'')+'" data-ruc="'+x.ruc+'"><b>'+x.ruc+'</b><span class="nm">'+
+    (x.nombre?escAttr_(x.nombre):'<i style="color:var(--ink3)">sin nombre guardado</i>')+'</span>'+(x.ultimo?'<small>ult. '+x.ultimo.slice(4)+'/'+x.ultimo.slice(0,4)+'</small>':'')+'</div>').join('');
+  d.innerHTML=h;
+  const r=inp.getBoundingClientRect();
+  d.style.left=Math.max(8,Math.min(r.left,window.innerWidth-360))+'px';
+  d.style.top=(r.bottom+4)+'px';d.style.display='block';
+  const on=d.querySelector('.rucit.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});}
+let RUC_ABIERTO=false,RUC_FILT=[];
+function rucCerrar_(){RUC_ABIERTO=false;const d=document.getElementById('rucPop');if(d)d.style.display='none';}
+async function rucAbrir_(inp){
+  if(RUC_ABIERTO&&document.getElementById('rucPop')&&document.getElementById('rucPop').style.display==='block')return;
+  RUC_ABIERTO=true;RUC_ACT=-1;
+  RUC_LISTA=rucArmarLista_();RUC_ESTADO='cargando';rucPintar_();
+  try{RUC_ESC=await rucEscanear_();}catch(e){RUC_ESC={items:[],estado:'error'};}
+  RUC_ESTADO='listo';
+  if(!RUC_ABIERTO)return;
+  RUC_LISTA=rucArmarLista_();rucPintar_();}
+function rucAlternar_(){
+  const inp=document.getElementById('rucInp');if(!inp)return;
+  if(RUC_ABIERTO){rucCerrar_();return;}
+  inp.focus();rucAbrir_(inp);}
+function rucFiltrar_(inp){
+  if(!RUC_ABIERTO){rucAbrir_(inp);return;}
+  RUC_ACT=-1;rucPintar_();}
+function rucTecla_(e,inp){
+  if(e.key==='Escape'){rucCerrar_();return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    if(!RUC_ABIERTO){rucAbrir_(inp);return;}
+    const n=RUC_FILT.length;if(!n)return;
+    RUC_ACT=e.key==='ArrowDown'?(RUC_ACT+1)%n:(RUC_ACT<=0?n-1:RUC_ACT-1);rucPintar_();return;}
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(RUC_ABIERTO&&RUC_ACT>=0&&RUC_FILT[RUC_ACT]){rucElegir_(RUC_FILT[RUC_ACT].ruc);return;}
+    rucCambio_(inp);}}
+// Confirmacion al salir del campo / Enter: RUC completo, o nombre con una sola coincidencia.
+function rucCambio_(inp){
+  const v=String(inp.value||'').trim();
+  if(!v||v===CFG.RUC){rucCerrar_();inp.value=CFG.RUC;return;}
+  if(/^\d{11}$/.test(v)){rucElegir_(v);return;}
+  const f=rucFiltrados_(v);
+  if(f.length===1){rucElegir_(f[0].ruc);return;}
+  rucCerrar_();inp.value=CFG.RUC;}
+async function rucElegir_(ruc){
+  rucCerrar_();
+  const it=RUC_LISTA.find(x=>x.ruc===ruc),nombre=it&&it.nombre||rucNombres_()[ruc]||'';
+  if(ruc===CFG.RUC){const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;return;}
+  if(ROOT&&typeof hayCambios==='function'&&hayCambios()&&
+     !confirm('Hay cambios sin guardar en la empresa actual.\nSi cambias de empresa se pierden. Continuar?')){
+    const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;return;}
+  const antes=CFG.RUC;
+  setEmpresa('ruc',ruc);
+  if(CFG.RUC!==ruc){return;}   // rechazado (RUC no valido o no habilitado)
+  if(nombre){CFG.EMP=nombre.toUpperCase();PLAN.perfil.emp=CFG.EMP;pintarEmpresa();R();}
+  if(ROOT&&antes!==ruc){
+    let ok=false;try{ok=await sincronizar(true);}catch(e){}
+    if(!ok){
+      let t='';try{t=await traerPersonal({silencioso:true});}catch(e){}
+      if(t!==true){
+        let perm=false;try{perm=await permiso(ROOT,false);}catch(e){}
+        if(perm){P=[];M={};BLOQ=false;LOG=[];EST.huellaBase=huella();EST.huella=null;EST.guardado=null;EST.archivo=null;
+          toast('Sin datos guardados de '+(nombre||ruc)+': empieza vacia','ok');R();}}}}}
+document.addEventListener('mousedown',e=>{
+  if(!RUC_ABIERTO)return;
+  const t=e.target;
+  if(t&&t.closest&&(t.closest('#rucPop')||t.closest('.rucbox')))return;
+  rucCerrar_();const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;});
 function notaRuc(){
   const r=rucsPermitidos().filter(x=>x!=='*');
   if(rucLibre())return 'Tu usuario no tiene RUC restringidos, puedes declarar para cualquier empresa. Se guarda con el periodo y se arrastra al mes siguiente.';
@@ -6026,6 +6181,7 @@ function pintarEmpresa(){
   if(L){if(LOGO_EMP){L.src=LOGO_EMP;L.style.display='';}else{L.removeAttribute('src');L.style.display='none';}}
   const h=document.getElementById('hdrEmpresa');
   if(h)h.innerHTML=escAttr_(CFG.EMP)+' &middot; RUC '+CFG.RUC;
+  rucNombreGuardar_(CFG.RUC,CFG.EMP);
   const b=document.getElementById('p5-cfgRuc');if(b&&!b.value)b.value=CFG.RUC;}
 
 /* Traslada a la planilla del periodo lo calculado en la liquidacion. Queda en
@@ -7568,7 +7724,7 @@ async function traerPersonal(opt){
    existe en Personal solo se le completan los campos vacios.
    Solo se leen datos; no hay ningun envio a SUNAT. */
 const PLAME_NS_='urn:schemas-microsoft-com:office:spreadsheet';
-const PLAME_ING_CONOCIDOS_=['0121','0201','0105','0106','0107','0915','0916','0118','0103','0406','0405','0312','0904','0114','0501'];
+const PLAME_ING_CONOCIDOS_=['0121','0201','0105','0106','0107','0915','0916','0118','0117','0103','0406','0405','0312','0904','0114','0501'];
 const PLAME_DESC_CONOCIDOS_=['0701','0704','0705','0706'];
 const PLAME_BON_=['0902','0909','0914'];
 function plameCeldas_(doc){
@@ -7672,10 +7828,63 @@ function plameSueldo_(r){
     const S=snap(d5/u*30),k=(r.ing['0121']||0)/(S/30);
     if(S>0&&k>0&&k<=30.15&&Math.abs(k-Math.round(k))<0.15)return S;}
   if(fd>0&&d5>0)return snap(d5/fd*30);
-  const dias=(r.lab||0)+(r.nolab||0)+(r.sub||0)-sg;
-  const base=(r.ing['0121']||0)+(r.ing['0915']||0)+(r.ing['0916']||0);
+  // Dias del R08 son calendario (28-31); el sueldo se paga sobre mes comercial de 30:
+  // un mes completo (o mas de 30 dias) cuenta 30. Entran a la base los dias pagados
+  // aparte: vacaciones (0118) y licencia con goce (0907), que PLAME lista en
+  // "dias no laborados" pero paga a jornal normal.
+  let dias=(r.lab||0)+(r.nolab||0)+(r.sub||0)-sg;
+  const calDias=new Date(r.a||2000,r.m||1,0).getDate();
+  if(dias>=calDias||dias>30)dias=30;
+  const base=(r.ing['0121']||0)+(r.ing['0915']||0)+(r.ing['0916']||0)+(r.ing['0118']||0)+(r.ing['0907']||0);
   if(!(dias>0)||!(base>0))return 0;
   return snap(base/dias*30);}
+// ---- Vacaciones del R08 -> historial de la ficha + Incidencias ----
+// El R08 no trae fechas del descanso: se ubica en la quincena donde se pago (15 o fin
+// de mes). Tipo: ADELANTADA si excede lo ganado por años cumplidos de servicio al
+// inicio del mes (30 dias por año, 15 en MYPE); GOZADA si ya estaba ganado. El usuario
+// puede cambiar el tipo despues en Incidencias.
+function plameUltVac_(p){
+  const d=(p.vacHist||[]).filter(x=>x.tipo!=='VENDIDA');
+  p.ultVac=d.length?d.slice().sort((a,b)=>a.f<b.f?-1:(a.f>b.f?1:0)).pop().f:'';}
+// Quita lo ya registrado para este periodo (importacion anterior, celdas rapidas o filas de
+// Incidencias): el R08 lo reemplaza, para no contar dos veces.
+function plameVacLimpiar_(p,q1,q2,clave){
+  p.vacHist=Array.isArray(p.vacHist)?p.vacHist:[];
+  const viejas={};
+  [q1,q2].forEach(q=>((q&&q.incD)||[]).forEach(x=>{if(x&&x.tipo==='VACACION'&&x.vhRef)viejas[x.vhRef]=1;}));
+  const ps=clave;
+  p.vacHist=p.vacHist.filter(x=>!(x&&x.ref&&(viejas[x.ref]||x.ref.indexOf('plame-'+ps+'-')===0||(x.ref.indexOf('quick-')===0&&x.ref.indexOf('-'+ps+'-q')>0))));
+  return viejas;}
+function plameVacRegistrar_(p,q1,q2,v1,v2,clave,fQ1,fQ2,av,vend){
+  q1.v=v1;q2.v=v2;
+  if(vend>0){
+    p.vacHist.push({ref:'plame-'+clave+'-q2-V',tipo:'VENDIDA',f:fQ2,dias:vend,nota:'PLAME R08 - 0117 compensacion vacacional'});
+    q2.incD=Array.isArray(q2.incD)?q2.incD:[];
+    q2.incD.push({f:fQ2,tipo:'VACACION',vsub:'VENDIDA',justificada:false,monto:0,dias:vend,nota:'PLAME R08 - 0117',vhRef:'plame-'+clave+'-q2-V'});}
+  const tot=(v1||0)+(v2||0);
+  if(!(tot>0)){plameUltVac_(p);return;}
+  const pr=per(),ms=new Date(pr.a,pr.m-1,1),msISO=fISO(ms),me=new Date(pr.a,pr.m,0);
+  const ing=fecha(p.ing),regV=(regDe(p)||{}).vac||30;
+  let anios=0,aniv=null;
+  if(ing){
+    while(anios<80&&new Date(ing.getFullYear()+anios+1,ing.getMonth(),ing.getDate())<=ms)anios++;
+    aniv=new Date(ing.getFullYear()+anios+1,ing.getMonth(),ing.getDate());}
+  const ganadas=anios*regV;
+  const previos=Math.max(0,+p.vacPrev||0)+p.vacHist.filter(x=>x&&x.tipo!=='VENDIDA'&&String(x.f||'')<msISO).reduce((s,x)=>s+(+x.dias||0),0);
+  let gozRest=Math.max(0,Math.min(tot,ganadas-previos)),adelTot=0;
+  [[1,v1,fQ1,q1],[2,v2,fQ2,q2]].forEach(a=>{
+    const q=a[0],d=+a[1]||0,f=a[2],bq=a[3];
+    if(!(d>0))return;
+    const g=Math.min(d,gozRest);gozRest-=g;
+    [['GOZADA',g],['ADELANTADA',r2(d-g)]].forEach(t=>{
+      if(!(t[1]>0))return;
+      const ref='plame-'+clave+'-q'+q+'-'+t[0].charAt(0);
+      if(t[0]==='ADELANTADA')adelTot+=t[1];
+      p.vacHist.push({ref:ref,tipo:t[0],f:f,dias:t[1],nota:'PLAME R08 - descanso vacacional (fecha aproximada)'});
+      bq.incD=Array.isArray(bq.incD)?bq.incD:[];
+      bq.incD.push({f:f,tipo:'VACACION',vsub:t[0],justificada:false,monto:0,dias:t[1],nota:'PLAME R08',vhRef:ref});});});
+  plameUltVac_(p);
+  if(aniv&&aniv<=me&&aniv>=ms)av.push('vacaciones: el aniversario de ingreso ('+fISO(aniv).split('-').reverse().join('/')+') cae en este mes y el R08 no trae fechas del descanso; se registraron '+tot+' d como '+(adelTot>0?(adelTot<tot?'gozadas y adelantadas':'adelantadas'):'gozadas')+'. Si no es asi, cambia el tipo en Incidencias');}
 // Movimientos del mes. 15/15 los dias, montos en la 2da quincena. Requiere que
 // los selectores de periodo ya esten en el mes del archivo (blq/calc leen per()).
 function plameMovs_(r,p){
@@ -7685,24 +7894,39 @@ function plameMovs_(r,p){
   const ing=r.ing||{},des=r.desc||{};
   const jornal=(+p.sue||0)/cfg.DM,jAf=p.asigFam?asigFamMonto(cfg)/cfg.DM:0,vh=jornal/cfg.JOR;
   q1.pre=0;q2.pre=0;
-  let faltas=0,conGoce=0;
+  const claveP=pr.a+mm,vacViejas=plameVacLimpiar_(p,(M[p.dni]||{}).q1,(M[p.dni]||{}).q2,claveP);
+  let faltas=0,conGoce=0,vacMot=0;
   (r.susp||[]).forEach(s=>{
     const t=String(s.motivo||'').toUpperCase(),d=+s.dias||0;
     if(!(d>0))return;
-    if(/VACAC/.test(t))av.push('suspension "'+s.motivo+'" ('+d+' d): las vacaciones se toman de 0118; revisar');
+    if(/VACAC/.test(t))vacMot+=d;
     else if(/SUBSID|MATERN|DESCANSO M|ENFERM|ACCIDENT|INCAPAC|NATAL/.test(t)){}   // llegan en "dias subsidiados"
     else if(/CON GOCE|S\.I\.|IMPERFECTA/.test(t))conGoce+=d;
     else faltas+=d;});
-  const vDias=(ing['0118']>0&&(jornal+jAf)>0)?Math.round(ing['0118']/(jornal+jAf)):0;
+  // Descanso vacacional: los dias salen del dinero (0118) y, si PLAME no lo paga en este
+  // mes, del motivo de suspension (entonces ya vienen dentro de 0121).
+  const vac0118=(ing['0118']>0&&(jornal+jAf)>0)?Math.round(ing['0118']/(jornal+jAf)):0;
+  const vDias=vac0118>0?vac0118:vacMot;
+  if(vac0118>0&&vacMot>0&&vac0118!==vacMot)av.push('vacaciones: el motivo de suspension dice '+vacMot+' d y 0118 equivale a '+vac0118+' d; se uso el dinero de 0118');
+  // Licencia con goce (0907): dias pagados aparte en PLAME que en la app van dentro del
+  // sueldo. Solo se absorbe si 0121 + 0907 completan jornales enteros; si no, queda como bono.
+  const lic=ing['0907']||0;
+  let licDias=0;
+  if(lic>0&&jornal>0){
+    const t=((ing['0121']||0)+lic)/jornal;
+    if(t<=30.15&&Math.abs(t-Math.round(t))<=0.15)licDias=Math.round(lic/jornal);}
   // Dias no pagados: se calculan por el dinero (0121 menos 0705 entre el jornal), que es
   // lo que PLAME realmente pago; los motivos de suspension solo se usan si no hay base.
   const faltasMot=faltas;
   const diasPer=mens?q2.d:q1.d+q2.d;
-  if(jornal>0&&(ing['0121']||0)>0&&!(vDias>0)){
+  let pagDias=null;
+  if(jornal>0&&(ing['0121']||0)>0){
     const pag=((ing['0121']||0)-(des['0705']||0))/jornal;
-    if(Math.abs(pag-Math.round(pag))<=0.15)faltas=Math.max(0,diasPer-(+r.sub||0)-Math.round(pag));}
-  if(faltas!==faltasMot)av.push('dias no pagados: PLAME pago '+Math.round((ing['0121']||0)/jornal-(des['0705']||0)/jornal)+' dias netos (0121 menos 0705), se cargaron '+faltas+' falta(s) aunque los motivos de suspension suman '+faltasMot);
-  else if(conGoce>0)av.push('licencia con goce ('+conGoce+' d): se pago completa, sin descuento');
+    if(Math.abs(pag-Math.round(pag))<=0.15){
+      pagDias=Math.round(pag)+(vac0118>0?vac0118:0)+licDias;
+      faltas=Math.max(0,diasPer-(+r.sub||0)-pagDias);}}
+  if(faltas!==faltasMot)av.push('dias no pagados: PLAME pago '+pagDias+' dias (0121 menos 0705'+(vac0118>0?', mas '+vac0118+' de vacaciones':'')+(licDias>0?', mas '+licDias+' de licencia con goce':'')+'), se cargaron '+faltas+' falta(s) aunque los motivos de suspension suman '+faltasMot);
+  else if(conGoce>0||licDias>0)av.push('licencia con goce ('+(conGoce||licDias)+' d): se pago completa, sin descuento');
   const aloca=x=>{
     x=Math.max(0,Math.round(+x||0));
     const t2=Math.min(x,q2.d);q2.d-=t2;x-=t2;
@@ -7714,6 +7938,12 @@ function plameMovs_(r,p){
   if(f1)q1.incD.push({f:fQ1,tipo:'FALTA',justificada:false,monto:0,dias:f1,nota:'PLAME R08'});
   if(f2)q2.incD.push({f:fQ2,tipo:'FALTA',justificada:false,monto:0,dias:f2,nota:'PLAME R08'});
   if(des['0704']>0)q2.incD.push({f:fQ2,tipo:'TARDANZA',justificada:false,monto:r2(des['0704']),nota:'PLAME R08'});
+  // 0117 compensacion vacacional (pago en vez de descanso): columna "Vac. vendidas" (vv),
+  // afecta a AFP/ONP/EsSalud igual que el sueldo
+  const vvDias=(ing['0117']>0&&(jornal+jAf)>0)?r2(ing['0117']/(jornal+jAf)):0;
+  if(vvDias>0&&Math.abs(vvDias-Math.round(vvDias))>0.05)av.push('0117 compensacion vacacional S/ '+f2_(ing['0117'])+' no es un numero entero de jornales ('+vvDias+'): revisa Vac. vendidas');
+  q1.vv=0;q2.vv=vvDias;
+  plameVacRegistrar_(p,q1,q2,v1,v2,claveP,fQ1,fQ2,av,vvDias);
   incDSync(q1);incDSync(q2);
   if(vh>0&&(ing['0105']>0||ing['0106']>0)){
     // heDTotales redondea las horas a 2 decimales: se elige el redondeo que deja
@@ -7734,6 +7964,7 @@ function plameMovs_(r,p){
   let bon=0;
   Object.keys(ing).forEach(k=>{
     if(PLAME_ING_CONOCIDOS_.indexOf(k)>=0)return;
+    if(k==='0907'&&licDias>0)return;
     bon+=ing[k]||0;
     if(PLAME_BON_.indexOf(k)<0&&ing[k]>0)av.push('ingreso '+k+' ('+(r.etiq[k]||'')+') sin columna propia: sumado a Bono (no afecto)');});
   q2.bon=r2(bon);
@@ -7756,8 +7987,8 @@ function plameConciliar_(r,p){
   const ingP=r2(Object.keys(r.ing).reduce((s,k)=>s+(r.ing[k]||0),0));
   return{dni:p.dni,nom:p.nom,netoP:r2(r.neto),netoA:netoA,dif:r2(netoA-r.neto),ingP:ingP,ingA:ingA,difIng:r2(ingA-ingP)};}
 // Aplica un grupo (un periodo) sobre P/M ya cargados para ese periodo.
-function plameAplicarGrupo_(regs,nombres){
-  nombres=nombres||{};
+function plameAplicarGrupo_(regs,nombres,acum){
+  nombres=nombres||{};acum=acum||{};
   const filas=[],nuevos=[];
   regs.forEach(r=>{
     let p=P.find(x=>x.dni===r.dni),nuevo=false;
@@ -7782,7 +8013,12 @@ function plameAplicarGrupo_(regs,nombres){
     }
     if(r.ing['0201']>0&&p.asigFam===undefined)p.asigFam=true;
     if(r.aporte['0601']>0&&!p.comAfp)p.comAfp='FLUJO';
+    // vacaciones de meses ya importados en esta misma carga: cada mes vive en su archivo,
+    // asi que se arrastran para que el tipo (gozada/adelantada) y el saldo cuenten lo previo
+    p.vacHist=Array.isArray(p.vacHist)?p.vacHist:[];
+    (acum[p.dni]||[]).forEach(x=>{if(!p.vacHist.some(y=>y&&y.ref===x.ref))p.vacHist.push(Object.assign({},x));});
     const mv_=plameMovs_(r,p);
+    acum[p.dni]=p.vacHist.map(x=>Object.assign({},x));
     M[p.dni]={q1:mv_.q1,q2:mv_.q2};
     const c=plameConciliar_(r,p);
     c.nuevo=nuevo;c.avisos=av.concat(mv_.avisos);filas.push(c);});
@@ -7858,7 +8094,7 @@ async function plameEjecutar_(grupos,nombres,ref){
     plameModal_('Subir info PLAME','<p>Para cargar varios meses, o un mes distinto al abierto, hace falta tener la carpeta de datos conectada: cada mes se guarda por separado.</p><p>Conecta la carpeta o abre primero el mes del archivo.</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
   plameModal_('Subir info PLAME','<p>Importando...</p>',[]);
   if(!(CFG.RUC&&String(CFG.RUC).trim())){CFG.RUC=ref.ruc;CFG.EMP=ref.empresa;pintarEmpresa();}
-  const resultados=[];
+  const resultados=[],acumVac={};
   try{
     if(ROOT&&hayCambios()&&multi&&confirm('Hay cambios sin guardar en '+pOrig+'.\nGuardarlos antes de importar?'))await guardar(orig.a,orig.m);
     for(const g of grupos){
@@ -7874,7 +8110,7 @@ async function plameEjecutar_(grupos,nombres,ref){
       if(BLOQ){res.omitido=true;res.motivo='el periodo esta bloqueado (cerrado)';resultados.push(res);continue;}
       const hayDatos=P.length&&g.regs.some(r=>{const mm=M[r.dni];return mm&&['q1','q2'].some(q=>mm[q]&&(mm[q].bon||mm[q].com||mm[q].f||mm[q].tar||mm[q].ade||mm[q].pre||mm[q].r5||mm[q].he));});
       if(hayDatos&&!confirm('El periodo '+String(g.m).padStart(2,'0')+'/'+g.a+' ya tiene movimientos cargados.\n\nSe reemplazan los de los '+g.regs.length+' trabajadores del R08. Continuar?')){res.omitido=true;resultados.push(res);continue;}
-      const out=plameAplicarGrupo_(g.regs,nombres);
+      const out=plameAplicarGrupo_(g.regs,nombres,acumVac);
       res.filas=out.filas;res.nuevos=out.nuevos;
       EST.huella=null;
       R();
