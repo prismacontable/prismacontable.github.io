@@ -752,6 +752,8 @@ body::after{content:"";position:fixed;left:50%;top:54%;width:min(62vw,760px);asp
   <div class="panel"><div class="ph"><h2>Personal</h2><div class="act">
     <button class="bt" onclick="addTrab()">+ Agregar persona</button>
     <button class="bp" onclick="traerPersonal({preguntar:true})">Traer del mes anterior</button>
+    <button class="bp" id="btnSubirPlame" onclick="document.getElementById('plameFile').click()" title="Selecciona los R08 (Datos de boleta de pago) que bajas del PLAME, uno por trabajador. Llena Personal y los movimientos del mes que dice cada archivo, y compara el neto con el de PLAME.">Subir info PLAME</button>
+    <input type="file" id="plameFile" accept=".xml,text/xml" multiple style="display:none" onchange="plameSubir(this)">
     <button class="bp" id="btnTRegBaja" onclick="descargarTRegBaja()" title="Genera el archivo de Carga Masiva de Bajas del T-Registro (SUNAT) para los cesados del periodo. Tu lo subes en el portal SOL -Entrecifras no se conecta con SUNAT.">Descargar Baja T-Registro</button>
     <button class="bp" id="btnTRegAlta" onclick="descargarTRegAlta()" title="Genera los 4 archivos de Carga Masiva de Altas del T-Registro (SUNAT) para los ingresos del periodo -Estructuras 4/5/11/17-. Completa antes los 'Datos SUNAT' de cada persona nueva (boton SUNAT en su fila). Tu subes los archivos en el portal SOL -Entrecifras no se conecta con SUNAT.">Descargar Alta T-Registro</button>
     <button class="bd" onclick="limpiarPersonal()">Vaciar modulo</button></div></div>
@@ -1362,10 +1364,12 @@ const asigFamMonto=(cfg)=>{const c=cfg||CFG,pr=per();return r2(tasaDe_(c,'RMV',p
    core/payroll-engine.js y en su copia de prisma_backend.gs). Aqui se
    separan en sus propias funciones -mismo nombre y misma formula que esas
    copias-. */
-const aportesPlanilla_=(base,p,cfg)=>{
+const aportesPlanilla_=(base,p,cfg,baseOnp)=>{
   cfg=cfg||CFG;
   base=Math.max(+base||0,0);   // una base negativa (tardanza/falta mayor al pago) no genera aporte negativo
-  const onp=p.afp==='ONP'?r2(base*cfg.T_ONP):0;
+  // baseOnp: base del SNP si difiere de la de AFP (subsidios EsSalud no son remunerativos para ONP)
+  baseOnp=baseOnp==null?base:Math.max(+baseOnp||0,0);
+  const onp=p.afp==='ONP'?r2(baseOnp*cfg.T_ONP):0;
   const t=tasas(p.afp,cfg);
   const ap=r2(base*t.ap),pr=r2(base*t.pr);
   const apc=(p.comAfp==='FLUJO')?r2(base*flujoAfp(p.afp,cfg)):0;
@@ -1510,9 +1514,10 @@ function calcQuincena_(p,m,topeDias,cfg){
   const af=p.asigFam?r2(asigFamMonto(cfg)/cfg.DM*dPago):0;
   /* Descanso medico. Los primeros 20 dias de incapacidad los paga el empleador
      y a partir del dia 21 el subsidio es de cargo de EsSalud. En ambos casos el
-     importe SI esta afecto a ONP y AFP (4ta D.T. de la Ley 28991 y art. 30 del
-     TUO del SPP), pero el periodo subsidiado NO genera aporte de EsSalud
-     (art. 2 del D.S. 004-2000-TR). */
+     importe NO esta afecto a ONP (subsidio EsSalud no remunerativo: Informe
+     SUNAT 049-2014-5D0000; PLAME no retiene 0607 en un mes subsidiado) y SI se
+     incluye en la base de AFP (asi lo calcula PLAME en las boletas R08). El
+     periodo subsidiado NO genera aporte de EsSalud (art. 2 del D.S. 004-2000-TR). */
   const dm=r2(jornal*dmd);
   // Feriado laborado sin descanso sustitutorio (D. Leg. 713 art. 9): al día, que
   // ya viene pagado dentro del sueldo, se le suma la labor efectuada mas una
@@ -1550,7 +1555,7 @@ function calcQuincena_(p,m,topeDias,cfg){
   // al periodo y, aparte y detallado, cuanto se descuenta por faltar.
   const base=r2(sue+af+vac+vv+vtr+dm+he25+he35+com+fer-tar-faltaImp);   // afecta a AFP/ONP
   const baseSal=r2(base-dm);                              // EsSalud: sin el subsidio
-  const{onp,ap,pr,apc}=aportesPlanilla_(base,p,cfg);
+  const{onp,ap,pr,apc}=aportesPlanilla_(base,p,cfg,base-dm);   // ONP: sin subsidio (Informe SUNAT 049-2014)
   const des=r2(onp+ap+pr+apc+tar+ade+pre+r5+faltaImp);
   return {rh:false,dias:d,f:fFalt,vd,vvd,fd,dd:domd,dom,dmd,sue,af,vac,vv,dm,fer,he25,he35,com,bon,hon:0,ing,base,baseSal,
     gra,bge,cts,liq,vtr,noAfecto,
@@ -2467,7 +2472,7 @@ function rQna(q){
       '<td class="num" title="Vacaciones vendidas (D.S. 012-92-TR): se pagan igual que un dia de vacacion, pero no restan Dias Laborados. Afectas a aportes como el sueldo">'+f(c.vv)+'</td>'+
       num(p.dni,'vtr',m.vtr||0,'w90')+
       dia(p.dni,'dm',m.dm||0)+
-      '<td class="num" title="Subsidio por incapacidad temporal (código 0916). Los primeros 20 días los paga el empleador y desde el 21 EsSalud. Afecto a AFP y ONP, no a EsSalud ni a 5ta.">'+f(c.dm)+'</td>'+
+      '<td class="num" title="Subsidio por incapacidad temporal (código 0916). Los primeros 20 días los paga el empleador y desde el 21 EsSalud. Afecto a AFP; no afecto a ONP ni a EsSalud ni a 5ta.">'+f(c.dm)+'</td>'+
       num(p.dni,'com',m.com,'w90')+feriado+he+noAf+
       '<td class="num"><b>'+f(c.ing)+'</b></td><td class="num">'+f(c.base)+'</td>'+
       '<td class="num" title="Aporte obligatorio a la AFP (fondo de pensiones)">'+(c.ap>0?f(c.ap):'')+'</td>'+
@@ -7549,6 +7554,349 @@ async function traerPersonal(opt){
   EST.huellaBase=huella();EST.huella=null;EST.guardado=null;EST.archivo=null;
   toast('Personal traido de '+pp+': '+vivos.length+' activos'+(ces?' · '+ces+' cesados omitidos':''),'ok');
   R();return true;}
+
+/* ================== SUBIR INFO PLAME (reporte R08) ==================
+   Pedido de Eduardo: cargar el historial de un cliente nuevo desde los R08
+   ("Datos de boleta de pago", uno por trabajador) que baja el PLAME, sin
+   rehacer planillas. Cada R08 llena la ficha de Personal (DNI, nombre,
+   ingreso, AFP/ONP, CUSPP, sueldo) y los movimientos del mes: lo que PLAME
+   declaro se coloca en la columna que corresponde y el motor de siempre
+   recalcula. Despues se compara el neto recalculado con el "Neto a pagar" de
+   PLAME para ver que nada se haya ido a la columna equivocada.
+   Decisiones acordadas: el periodo se toma del propio archivo, los dias se
+   reparten 15/15 y los montos del mes van en la 2da quincena, y a quien ya
+   existe en Personal solo se le completan los campos vacios.
+   Solo se leen datos; no hay ningun envio a SUNAT. */
+const PLAME_NS_='urn:schemas-microsoft-com:office:spreadsheet';
+const PLAME_ING_CONOCIDOS_=['0121','0201','0105','0106','0107','0915','0916','0118','0103','0406','0405','0312','0904','0114','0501'];
+const PLAME_DESC_CONOCIDOS_=['0701','0704','0705','0706'];
+const PLAME_BON_=['0902','0909','0914'];
+function plameCeldas_(doc){
+  const filas=[],rows=doc.getElementsByTagNameNS(PLAME_NS_,'Row');
+  for(let i=0;i<rows.length;i++){
+    const f={},cells=rows[i].getElementsByTagNameNS(PLAME_NS_,'Cell');
+    let col=0;
+    for(let j=0;j<cells.length;j++){
+      const c=cells[j],idx=c.getAttributeNS(PLAME_NS_,'Index');
+      col=idx?parseInt(idx,10):col+1;
+      const d=c.getElementsByTagNameNS(PLAME_NS_,'Data')[0];
+      if(d)f[col]={t:(d.textContent||'').trim(),n:d.getAttributeNS(PLAME_NS_,'Type')==='Number'};
+      const ma=c.getAttributeNS(PLAME_NS_,'MergeAcross');
+      if(ma)col+=parseInt(ma,10);}
+    filas.push(f);}
+  return filas;}
+function plameFechaISO_(s){
+  const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s||'').trim());
+  return m?(m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')):'';}
+function plameNum_(c){if(!c)return 0;const v=parseFloat(String(c.t).replace(/,/g,''));return isFinite(v)?v:0;}
+// Lee un R08 (XML SpreadsheetML de PLAME). Devuelve el registro o {error}.
+function plameLeerR08_(xml,nombreArchivo){
+  let doc;
+  try{doc=new DOMParser().parseFromString(String(xml||''),'application/xml');}catch(e){return{error:'XML ilegible'};}
+  if(!doc||doc.getElementsByTagName('parsererror').length)return{error:'XML ilegible'};
+  const F=plameCeldas_(doc),txt=(f,c)=>(f&&f[c])?f[c].t:'';
+  const textos=[];F.forEach(f=>Object.keys(f).forEach(k=>textos.push(f[k].t)));
+  if(!textos.some(s=>/^R08\s*:/.test(s)))return{error:'no es un reporte R08 (Datos de boleta de pago)'};
+  const r={archivo:nombreArchivo||'',ruc:'',empresa:'',a:0,m:0,tipoDoc:'',dni:'',nombre:'',situacion:'',ingreso:'',
+    tipoTrab:'',regimen:'',cuspp:'',lab:0,nolab:0,sub:0,cond:'',hOrd:'',hSobre:'',susp:[],otros5ta:'',
+    ing:{},desc:{},aporte:{},empl:{},etiq:{},neto:0};
+  textos.forEach(s=>{
+    let x;
+    if((x=/^RUC\s*:\s*(\d{11})/.exec(s)))r.ruc=x[1];
+    else if((x=/^Empleador\s*:\s*(.+)$/.exec(s)))r.empresa=x[1].trim();
+    else if((x=/^Periodo\s*:\s*(\d{1,2})\/(\d{4})/.exec(s))){r.m=+x[1];r.a=+x[2];}});
+  let i=F.findIndex(f=>txt(f,2)==='Tipo'&&/^N[uú]mero$/i.test(txt(f,3)));
+  if(i>=0&&F[i+1]){const d=F[i+1];r.tipoDoc=txt(d,2);r.dni=txt(d,3);r.nombre=txt(d,4);r.situacion=txt(d,8);}
+  i=F.findIndex(f=>txt(f,2)==='Fecha de Ingreso');
+  if(i>=0&&F[i+1]){const d=F[i+1];r.ingreso=plameFechaISO_(txt(d,2));r.tipoTrab=txt(d,4);r.regimen=txt(d,6);r.cuspp=txt(d,8);}
+  i=F.findIndex(f=>/^D[ií]as Laborados$/i.test(txt(f,2)));
+  if(i>=0){
+    for(let j=i+1;j<F.length&&j<=i+4;j++){
+      if(/^\d+$/.test(txt(F[j],2))){const d=F[j];
+        r.lab=+txt(d,2)||0;r.nolab=+txt(d,3)||0;r.sub=+txt(d,4)||0;r.cond=txt(d,5);r.hOrd=txt(d,6);r.hSobre=txt(d,8);break;}}}
+  i=F.findIndex(f=>txt(f,2)==='Tipo'&&txt(f,3)==='Motivo');
+  const iCod=F.findIndex(f=>txt(f,2)==='Código'||txt(f,2)==='Codigo');
+  if(i>=0&&iCod>i){
+    for(let j=i+1;j<iCod;j++){
+      const d=F[j],mot=txt(d,3),dias=+txt(d,7)||0;
+      if(mot||dias)r.susp.push({tipo:txt(d,2),motivo:mot,dias:dias});
+      if(txt(d,8))r.otros5ta=txt(d,8);}}
+  if(iCod>=0){
+    let sec='';
+    for(let j=iCod+1;j<F.length;j++){
+      const f=F[j],c2=txt(f,2);
+      if(/^Ingresos$/i.test(c2))sec='ing';
+      else if(/^Descuentos$/i.test(c2))sec='desc';
+      else if(/^Aportes del Trabajador$/i.test(c2))sec='aporte';
+      else if(/^Aportes de Empleador$/i.test(c2))sec='empl';
+      else if(/^Neto a Pagar$/i.test(c2)){
+        const k=Object.keys(f).map(Number).filter(n=>n>2&&f[n].n).pop();r.neto=k?plameNum_(f[k]):0;}
+      else if(/^\d{4}$/.test(c2)&&sec){
+        const k=Object.keys(f).map(Number).filter(n=>n>=7&&f[n].n)[0];
+        r[sec][c2]=r2(k?plameNum_(f[k]):0);
+        r.etiq[c2]=txt(f,3);}}}
+  if(!r.dni)return{error:'no se encontro el documento del trabajador'};
+  if(!r.a||!r.m)return{error:'no se encontro el periodo'};
+  r.dni=saneaDni_(r.dni);
+  return r;}
+function plameNombre_(n){
+  const w=String(n||'').trim().replace(/\s+/g,' ').split(' ').filter(Boolean);
+  if(w.length<=1)return w.join(' ');
+  if(w.length===2)return w[1]+' '+w[0];
+  return w.slice(-2).join(' ')+' '+w.slice(0,-2).join(' ');}
+function plameAfp_(reg){
+  const s=String(reg||'').toUpperCase();
+  if(/INTEGRA/.test(s))return'AFP INTEGRA';
+  if(/PRIMA/.test(s))return'AFP PRIMA';
+  if(/PROFUTURO/.test(s))return'AFP PROFUTURO';
+  if(/HABITAT/.test(s))return'AFP HABITAT';
+  if(/SNP|ONP|19990/.test(s))return'ONP';
+  return'';}
+// Sueldo mensual de la ficha: R08 no lo trae, se deduce. Orden: (1) si hay faltas y
+// descuento 0705, jornal = 0705/dias de falta; (2) basico pagado entre los dias
+// pagados (se excluyen los dias de licencia sin goce, que PLAME no paga en 0121).
+function f2_(v){return(Math.round((+v||0)*100)/100).toFixed(2);}
+function plameSueldo_(r){
+  const snap=s=>Math.abs(s-Math.round(s))<0.06?Math.round(s):r2(s);
+  let fd=0,sg=0;
+  (r.susp||[]).forEach(s=>{
+    const t=String(s.motivo||'').toUpperCase(),d=+s.dias||0;
+    if(!(d>0))return;
+    if(/FALTA/.test(t))fd+=d;
+    else if(/SIN GOCE|^S\.P\./.test(t))sg+=d;});
+  const d5=(r.desc||{})['0705']||0;
+  // 0705 descuenta los dias no pagados (faltas y/o sin goce): jornal=0705/dias.
+  // Se acepta si 0121 equivale a un numero entero de jornales (<=30).
+  const u=fd+sg;
+  if(u>0&&d5>0){
+    const S=snap(d5/u*30),k=(r.ing['0121']||0)/(S/30);
+    if(S>0&&k>0&&k<=30.15&&Math.abs(k-Math.round(k))<0.15)return S;}
+  if(fd>0&&d5>0)return snap(d5/fd*30);
+  const dias=(r.lab||0)+(r.nolab||0)+(r.sub||0)-sg;
+  const base=(r.ing['0121']||0)+(r.ing['0915']||0)+(r.ing['0916']||0);
+  if(!(dias>0)||!(base>0))return 0;
+  return snap(base/dias*30);}
+// Movimientos del mes. 15/15 los dias, montos en la 2da quincena. Requiere que
+// los selectores de periodo ya esten en el mes del archivo (blq/calc leen per()).
+function plameMovs_(r,p){
+  const cfg=CFG,pr=per(),ult=Math.min(30,new Date(pr.a,pr.m,0).getDate());
+  const mm=String(pr.m).padStart(2,'0'),fQ2=pr.a+'-'+mm+'-'+String(ult).padStart(2,'0'),fQ1=pr.a+'-'+mm+'-15';
+  const q1=blq(1,p),q2=blq(2,p),av=[],mens=esMensual();
+  const ing=r.ing||{},des=r.desc||{};
+  const jornal=(+p.sue||0)/cfg.DM,jAf=p.asigFam?asigFamMonto(cfg)/cfg.DM:0,vh=jornal/cfg.JOR;
+  q1.pre=0;q2.pre=0;
+  let faltas=0,conGoce=0;
+  (r.susp||[]).forEach(s=>{
+    const t=String(s.motivo||'').toUpperCase(),d=+s.dias||0;
+    if(!(d>0))return;
+    if(/VACAC/.test(t))av.push('suspension "'+s.motivo+'" ('+d+' d): las vacaciones se toman de 0118; revisar');
+    else if(/SUBSID|MATERN|DESCANSO M|ENFERM|ACCIDENT|INCAPAC|NATAL/.test(t)){}   // llegan en "dias subsidiados"
+    else if(/CON GOCE|S\.I\.|IMPERFECTA/.test(t))conGoce+=d;
+    else faltas+=d;});
+  const vDias=(ing['0118']>0&&(jornal+jAf)>0)?Math.round(ing['0118']/(jornal+jAf)):0;
+  // Dias no pagados: se calculan por el dinero (0121 menos 0705 entre el jornal), que es
+  // lo que PLAME realmente pago; los motivos de suspension solo se usan si no hay base.
+  const faltasMot=faltas;
+  const diasPer=mens?q2.d:q1.d+q2.d;
+  if(jornal>0&&(ing['0121']||0)>0&&!(vDias>0)){
+    const pag=((ing['0121']||0)-(des['0705']||0))/jornal;
+    if(Math.abs(pag-Math.round(pag))<=0.15)faltas=Math.max(0,diasPer-(+r.sub||0)-Math.round(pag));}
+  if(faltas!==faltasMot)av.push('dias no pagados: PLAME pago '+Math.round((ing['0121']||0)/jornal-(des['0705']||0)/jornal)+' dias netos (0121 menos 0705), se cargaron '+faltas+' falta(s) aunque los motivos de suspension suman '+faltasMot);
+  else if(conGoce>0)av.push('licencia con goce ('+conGoce+' d): se pago completa, sin descuento');
+  const aloca=x=>{
+    x=Math.max(0,Math.round(+x||0));
+    const t2=Math.min(x,q2.d);q2.d-=t2;x-=t2;
+    let t1=0;if(!mens){t1=Math.min(x,q1.d);q1.d-=t1;}
+    return[t1,t2];};
+  const[f1,f2]=aloca(faltas),[v1,v2]=aloca(vDias),[s1,s2]=aloca(r.sub);
+  q1.v=v1;q2.v=v2;q1.dm=s1;q2.dm=s2;
+  q1.incD=[];q2.incD=[];
+  if(f1)q1.incD.push({f:fQ1,tipo:'FALTA',justificada:false,monto:0,dias:f1,nota:'PLAME R08'});
+  if(f2)q2.incD.push({f:fQ2,tipo:'FALTA',justificada:false,monto:0,dias:f2,nota:'PLAME R08'});
+  if(des['0704']>0)q2.incD.push({f:fQ2,tipo:'TARDANZA',justificada:false,monto:r2(des['0704']),nota:'PLAME R08'});
+  incDSync(q1);incDSync(q2);
+  if(vh>0&&(ing['0105']>0||ing['0106']>0)){
+    // heDTotales redondea las horas a 2 decimales: se elige el redondeo que deja
+    // el importe mas cerca del que declaro PLAME
+    const mejor=(monto,tasa)=>{
+      if(!(monto>0))return 0;
+      const x=monto/(vh*(1+tasa)),a=Math.floor(x*100)/100,b=Math.ceil(x*100)/100;
+      return Math.abs(vh*(1+tasa)*a-monto)<=Math.abs(vh*(1+tasa)*b-monto)?a:b;};
+    const h25=mejor(ing['0105']||0,cfg.HE25),h35=mejor(ing['0106']||0,cfg.HE35);
+    q2.heD=[{f:fQ2,h25:h25,h35:h35}];heDSync(q2);}
+  if(ing['0107']>0&&jornal>0&&cfg.FER>0){
+    q2.fer=Math.max(1,Math.round(ing['0107']/(jornal*cfg.FER)));
+    const pagaApp=r2(q2.fer*jornal*cfg.FER);
+    if(Math.abs(pagaApp-ing['0107'])>0.05)av.push('feriado: PLAME pago S/ '+f2_(ing['0107'])+' ('+f2_(ing['0107']/jornal)+' jornal) y con el factor '+cfg.FER+' del Perfil la app paga S/ '+f2_(pagaApp)+'. Si la empresa paga el feriado a otro factor, cambialo en Perfil > Feriado y vuelve a importar');}
+  q2.com=r2(ing['0103']||0);
+  q2.gra=r2((ing['0406']||0)+(ing['0405']||0));q2.bge=r2(ing['0312']||0);q2.cts=r2(ing['0904']||0);
+  q2.vtr=r2(ing['0114']||0);q2.liq=r2(ing['0501']||0);
+  let bon=0;
+  Object.keys(ing).forEach(k=>{
+    if(PLAME_ING_CONOCIDOS_.indexOf(k)>=0)return;
+    bon+=ing[k]||0;
+    if(PLAME_BON_.indexOf(k)<0&&ing[k]>0)av.push('ingreso '+k+' ('+(r.etiq[k]||'')+') sin columna propia: sumado a Bono (no afecto)');});
+  q2.bon=r2(bon);
+  q2.ade=r2(des['0701']||0);
+  let otros=des['0706']||0;
+  Object.keys(des).forEach(k=>{
+    if(PLAME_DESC_CONOCIDOS_.indexOf(k)>=0)return;
+    otros+=des[k]||0;
+    if(des[k]>0)av.push('descuento '+k+' ('+(r.etiq[k]||'')+') sumado a Prestamo');});
+  q2.pre=r2(otros);
+  q2.r5=r2((r.aporte||{})['0605']||0);
+  if((r.lab||0)===0&&(r.sub||0)>0&&p.afp&&p.afp!=='ONP'){
+    const ap=r.aporte||{};
+    if(!((ap['0601']||0)+(ap['0606']||0)+(ap['0607']||0)+(ap['0608']||0)>0))av.push('mes completo subsidiado: PLAME no retuvo AFP; la app la calcula sobre el subsidio. Verifica el criterio');}
+  if(r.otros5ta&&!/^no tiene$/i.test(r.otros5ta))av.push('declara otros empleadores de 5ta ("'+r.otros5ta+'"): cargalo en Renta 5ta si corresponde');
+  return{q1:q1,q2:q2,avisos:av};}
+function plameConciliar_(r,p){
+  const c1=calc(p,1),c2=calc(p,2);
+  const netoA=r2(c1.neto+c2.neto),ingA=r2(c1.ing+c2.ing);
+  const ingP=r2(Object.keys(r.ing).reduce((s,k)=>s+(r.ing[k]||0),0));
+  return{dni:p.dni,nom:p.nom,netoP:r2(r.neto),netoA:netoA,dif:r2(netoA-r.neto),ingP:ingP,ingA:ingA,difIng:r2(ingA-ingP)};}
+// Aplica un grupo (un periodo) sobre P/M ya cargados para ese periodo.
+function plameAplicarGrupo_(regs,nombres){
+  nombres=nombres||{};
+  const filas=[],nuevos=[];
+  regs.forEach(r=>{
+    let p=P.find(x=>x.dni===r.dni),nuevo=false;
+    const afp=plameAfp_(r.regimen),sueInf=plameSueldo_(r),av=[];
+    if(!p){
+      nuevo=true;
+      const id=Math.max(0,...P.map(x=>x.id))+1;
+      p={id:id,dni:r.dni,cus:r.cuspp||'',nom:(nombres[r.dni]||plameNombre_(r.nombre)).toUpperCase(),car:'',cc:((PLAN.ccs&&PLAN.ccs[0]&&PLAN.ccs[0].cod)||''),
+        tipo:'PLANILLA',afp:afp||'SIN AFILIAR',sue:sueInf||CFG.RMV,ing:r.ingreso||'',ces:'',est:'ACTIVO',
+        reg:(PLAN.perfil&&PLAN.perfil.regDef)||'MICRO'};
+      const iRh=P.findIndex(x=>x.tipo==='RECIBO HONORARIOS'||x.tipo==='DIETA');
+      if(iRh<0)P.push(p);else P.splice(iRh,0,p);
+      nuevos.push(p.dni);
+      if(!sueInf)av.push('no se pudo deducir el sueldo (sin basico ni dias): se uso la RMV, corrigelo en Personal');
+      if(!afp)av.push('regimen pensionario "'+r.regimen+'" no reconocido: revisa AFP/ONP en Personal');
+    }else{
+      if(!p.cus&&r.cuspp)p.cus=r.cuspp;
+      if(!p.ing&&r.ingreso)p.ing=r.ingreso;
+      if((!p.afp||p.afp==='-'||p.afp==='SIN AFILIAR')&&afp)p.afp=afp;
+      if(!(+p.sue>0)&&sueInf)p.sue=sueInf;
+      else if(sueInf&&Math.abs(+p.sue-sueInf)>1)av.push('sueldo de la ficha ('+p.sue+') distinto al deducido de PLAME ('+sueInf+'); se respeto la ficha');
+    }
+    if(r.ing['0201']>0&&p.asigFam===undefined)p.asigFam=true;
+    if(r.aporte['0601']>0&&!p.comAfp)p.comAfp='FLUJO';
+    const mv_=plameMovs_(r,p);
+    M[p.dni]={q1:mv_.q1,q2:mv_.q2};
+    const c=plameConciliar_(r,p);
+    c.nuevo=nuevo;c.avisos=av.concat(mv_.avisos);filas.push(c);});
+  return{filas:filas,nuevos:nuevos};}
+function plameAgrupar_(regs){
+  const g={};
+  regs.forEach(r=>{
+    const k=r.a+'-'+String(r.m).padStart(2,'0');
+    (g[k]=g[k]||{a:r.a,m:r.m,regs:{},dup:[]});
+    if(g[k].regs[r.dni])g[k].dup.push(r.dni);
+    g[k].regs[r.dni]=r;});
+  return Object.keys(g).sort().map(k=>({a:g[k].a,m:g[k].m,regs:Object.keys(g[k].regs).map(d=>g[k].regs[d]),dup:g[k].dup}));}
+function plameSetPeriodo_(a,m){
+  const sa=document.getElementById('selAnio');
+  if(![...sa.options].some(o=>+o.value===a)){const o=document.createElement('option');o.textContent=String(a);o.value=String(a);sa.appendChild(o);}
+  sa.value=String(a);document.getElementById('selMes').value=String(m);}
+function plameCerrarModal_(){const e=document.getElementById('plameBk');if(e)e.remove();}
+function plameModal_(titulo,html,botones){
+  plameCerrarModal_();
+  const d=document.createElement('div');d.id='plameBk';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#111);border-radius:10px;max-width:980px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)">'+
+    '<div style="padding:14px 18px;border-bottom:1px solid var(--border,#ddd);font-weight:700;font-size:15px">'+titulo+'</div>'+
+    '<div id="plameBody" style="padding:14px 18px;overflow:auto;font-size:12.5px">'+html+'</div>'+
+    '<div id="plameBtns" style="padding:12px 18px;border-top:1px solid var(--border,#ddd);display:flex;gap:8px;justify-content:flex-end"></div></div>';
+  document.body.appendChild(d);
+  const bx=d.querySelector('#plameBtns');
+  (botones||[]).forEach(b=>{const e=document.createElement('button');e.className=b.cls||'bo';e.textContent=b.t;e.onclick=b.fn;bx.appendChild(e);});}
+async function plameSubir(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(!files.length)return;
+  if(PLAN.perfil&&PLAN.perfil.modalidad==='SEMANAL'){alert('Subir info PLAME todavia no soporta la modalidad semanal (construccion).');return;}
+  const regs=[],errs=[];
+  for(const f of files){
+    try{const r=plameLeerR08_(await f.text(),f.name);if(r.error)errs.push(f.name+': '+r.error);else regs.push(r);}
+    catch(e){errs.push(f.name+': '+e.message);}}
+  if(!regs.length){plameModal_('Subir info PLAME','<p>No se pudo leer ningun R08.</p><p style="color:#B91C1C">'+escAttr_(errs.join('\n')).replace(/\n/g,'<br>')+'</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
+  plamePrevia_(regs,errs);}
+function plamePrevia_(regs,errs){
+  const rucs=[...new Set(regs.map(r=>r.ruc))];
+  if(rucs.length>1){plameModal_('Subir info PLAME','<p>Los archivos son de mas de una empresa (RUC '+escAttr_(rucs.join(', '))+'). Sube una empresa a la vez.</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
+  const ruc=rucs[0];
+  if(CFG.RUC&&String(CFG.RUC).trim()&&String(CFG.RUC).trim()!==ruc){
+    plameModal_('Subir info PLAME','<p>Los R08 son de <b>'+escAttr_(regs[0].empresa)+'</b> (RUC '+escAttr_(ruc)+') y la empresa abierta es <b>'+escAttr_(CFG.EMP||'')+'</b> (RUC '+escAttr_(CFG.RUC)+').</p><p>Cambia a esa empresa en la pestaña Empresa antes de subirlos.</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
+  const grupos=plameAgrupar_(regs),ab=per(),abierto=ab.a+'-'+String(ab.m).padStart(2,'0');
+  const ex=new Set(P.map(p=>p.dni));
+  let html='<p>Empresa: <b>'+escAttr_(regs[0].empresa)+'</b> · RUC '+escAttr_(ruc)+' · '+regs.length+' trabajador(es) en '+grupos.length+' periodo(s).</p>'+
+    '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Periodo</th><th>Trabajadores</th><th>Nuevos en Personal</th><th>Ya existen</th></tr></thead><tbody>';
+  grupos.forEach(g=>{
+    const n=g.regs.filter(r=>!ex.has(r.dni)).length;
+    html+='<tr><td>'+String(g.m).padStart(2,'0')+'/'+g.a+((g.a+'-'+String(g.m).padStart(2,'0'))===abierto?' (abierto)':'')+'</td><td class="ctr" style="text-align:center">'+g.regs.length+'</td><td style="text-align:center">'+n+'</td><td style="text-align:center">'+(g.regs.length-n)+'</td></tr>'+
+      (g.dup.length?'<tr><td colspan="4" style="color:#B45309">Documento repetido en este periodo (se usa el ultimo archivo): '+escAttr_(g.dup.join(', '))+'</td></tr>':'');});
+  html+='</tbody></table>';
+  const nuevos=[],vistos={};
+  grupos.forEach(g=>g.regs.forEach(r=>{if(!ex.has(r.dni)&&!vistos[r.dni]){vistos[r.dni]=1;nuevos.push(r);}}));
+  if(nuevos.length){
+    html+='<p style="margin-top:12px"><b>Personal nuevo</b> — R08 trae el nombre junto: tomo las 2 ultimas palabras como apellidos. Corrige lo que haga falta:</p>'+
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Documento</th><th style="text-align:left">Segun PLAME</th><th style="text-align:left">Nombre en Personal (APELLIDOS NOMBRES)</th></tr></thead><tbody>'+
+      nuevos.map(r=>'<tr><td>'+escAttr_(r.dni)+'</td><td>'+escAttr_(r.nombre)+'</td><td><input data-pl-dni="'+escAttr_(r.dni)+'" value="'+escAttr_(plameNombre_(r.nombre))+'" style="width:100%;text-align:left"></td></tr>').join('')+'</tbody></table>';}
+  html+='<p style="margin-top:12px;color:var(--ink3,#666)">Los dias se reparten 15/15 y lo del mes (faltas, bonos, horas extra, tardanzas, descuentos y 5ta) va a la 2.ª quincena. A quien ya existe solo se le completan campos vacios. Si un periodo ya tiene datos te pregunto antes de reemplazar sus movimientos.'+(CFG.RUC&&String(CFG.RUC).trim()?'':' <b>Se tomara la empresa del R08 como empresa abierta.</b>')+'</p>';
+  if(errs.length)html+='<p style="color:#B45309;margin-top:8px">Archivos omitidos:<br>'+escAttr_(errs.join('\n')).replace(/\n/g,'<br>')+'</p>';
+  plameModal_('Subir info PLAME',html,[
+    {t:'Cancelar',fn:plameCerrarModal_},
+    {t:'Importar',cls:'bp',fn:()=>{
+      const nom={};document.querySelectorAll('#plameBody input[data-pl-dni]').forEach(i=>{nom[i.getAttribute('data-pl-dni')]=i.value.trim();});
+      plameEjecutar_(grupos,nom,regs[0]);}}]);}
+async function plameEjecutar_(grupos,nombres,ref){
+  const orig=per(),pOrig=orig.a+'-'+String(orig.m).padStart(2,'0');
+  const distinto=(grupos[0].a+'-'+String(grupos[0].m).padStart(2,'0'))!==pOrig,multi=grupos.length>1||distinto;
+  // sin carpeta conectada solo hay memoria: un segundo mes (o cambiar de mes con
+  // personal en pantalla) borraria lo ya importado
+  if(!ROOT&&(grupos.length>1||(distinto&&P.length))){
+    plameModal_('Subir info PLAME','<p>Para cargar varios meses, o un mes distinto al abierto, hace falta tener la carpeta de datos conectada: cada mes se guarda por separado.</p><p>Conecta la carpeta o abre primero el mes del archivo.</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
+  plameModal_('Subir info PLAME','<p>Importando...</p>',[]);
+  if(!(CFG.RUC&&String(CFG.RUC).trim())){CFG.RUC=ref.ruc;CFG.EMP=ref.empresa;pintarEmpresa();}
+  const resultados=[];
+  try{
+    if(ROOT&&hayCambios()&&multi&&confirm('Hay cambios sin guardar en '+pOrig+'.\nGuardarlos antes de importar?'))await guardar(orig.a,orig.m);
+    for(const g of grupos){
+      const clave=g.a+'-'+String(g.m).padStart(2,'0');
+      const res={a:g.a,m:g.m,omitido:false,filas:[],nuevos:[],guardado:false};
+      if(clave!==(per().a+'-'+String(per().m).padStart(2,'0'))){
+        plameSetPeriodo_(g.a,g.m);
+        EST.perActual=periodoStr();EST.huella=null;EST.guardado=null;EST.archivo=null;EST.backups=0;BLOQ=false;LOG=[];
+        R5_ANUAL={};R5_INFO={meses:[],leidos:0,fallidos:[],clave:''};
+        let ok=false;if(ROOT)ok=await sincronizar(true);
+        if(!ok){P=[];M={};}
+      }
+      if(BLOQ){res.omitido=true;res.motivo='el periodo esta bloqueado (cerrado)';resultados.push(res);continue;}
+      const hayDatos=P.length&&g.regs.some(r=>{const mm=M[r.dni];return mm&&['q1','q2'].some(q=>mm[q]&&(mm[q].bon||mm[q].com||mm[q].f||mm[q].tar||mm[q].ade||mm[q].pre||mm[q].r5||mm[q].he));});
+      if(hayDatos&&!confirm('El periodo '+String(g.m).padStart(2,'0')+'/'+g.a+' ya tiene movimientos cargados.\n\nSe reemplazan los de los '+g.regs.length+' trabajadores del R08. Continuar?')){res.omitido=true;resultados.push(res);continue;}
+      const out=plameAplicarGrupo_(g.regs,nombres);
+      res.filas=out.filas;res.nuevos=out.nuevos;
+      EST.huella=null;
+      R();
+      if(ROOT){res.guardado=await guardar(g.a,g.m)===true;}
+      resultados.push(res);}
+    if(ROOT&&(per().a+'-'+String(per().m).padStart(2,'0'))!==pOrig){
+      plameSetPeriodo_(orig.a,orig.m);await cambioPeriodo();}
+  }catch(e){
+    plameModal_('Subir info PLAME','<p style="color:#B91C1C">Error al importar: '+escAttr_(e.message)+'</p>',[{t:'Cerrar',fn:plameCerrarModal_}]);return;}
+  plameResultado_(resultados);}
+function plameResultado_(resultados){
+  let html='';
+  resultados.forEach(res=>{
+    html+='<h4 style="margin:10px 0 4px">'+String(res.m).padStart(2,'0')+'/'+res.a+(res.omitido?' — omitido'+(res.motivo?': '+res.motivo:''):'')+'</h4>';
+    if(res.omitido)return;
+    const mal=res.filas.filter(f=>Math.abs(f.dif)>0.05),ok=res.filas.length-mal.length;
+    html+='<p>'+res.filas.length+' trabajador(es): <b style="color:#15803D">'+ok+' cuadran con el neto de PLAME</b>'+(mal.length?' · <b style="color:#B91C1C">'+mal.length+' con diferencia</b>':'')+
+      ' · '+res.nuevos.length+' nuevo(s) en Personal · '+(res.guardado?'guardado en la carpeta':'sin guardar todavia (usa Guardar)')+'.</p>';
+    const ver=res.filas.filter(f=>Math.abs(f.dif)>0.05||f.avisos.length);
+    if(ver.length)html+='<table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">Trabajador</th><th>Neto PLAME</th><th>Neto sistema</th><th>Dif.</th><th style="text-align:left">Avisos</th></tr></thead><tbody>'+
+      ver.map(f=>'<tr style="border-top:1px solid var(--border,#ddd)"><td>'+escAttr_(f.nom)+' <span style="color:var(--ink3,#777)">'+escAttr_(f.dni)+'</span></td><td style="text-align:right">'+f.netoP.toFixed(2)+'</td><td style="text-align:right">'+f.netoA.toFixed(2)+'</td><td style="text-align:right;color:'+(Math.abs(f.dif)>0.05?'#B91C1C':'inherit')+'">'+f.dif.toFixed(2)+'</td><td>'+escAttr_(f.avisos.join(' · '))+'</td></tr>').join('')+'</tbody></table>';});
+  plameModal_('Resultado de la importación',html||'<p>Nada que importar.</p>',[{t:'Cerrar',cls:'bp',fn:plameCerrarModal_}]);}
 
 /* --- BARRA DE ESTADO --- */
 function estadoTxt(){
