@@ -8020,8 +8020,24 @@ function plameAplicarGrupo_(regs,nombres,acum){
     const mv_=plameMovs_(r,p);
     acum[p.dni]=p.vacHist.map(x=>Object.assign({},x));
     M[p.dni]={q1:mv_.q1,q2:mv_.q2};
-    const c=plameConciliar_(r,p);
-    c.nuevo=nuevo;c.avisos=av.concat(mv_.avisos);filas.push(c);});
+    let c=plameConciliar_(r,p);
+    const avisosAj=[];
+    // El Neto a pagar del R08 se respeta: lo que la logica de la app no explica se manda a
+    // un concepto neutro (no toca base de AFP/ONP, 5ta ni EsSalud): "Otros descuentos" si
+    // la app pagaba de mas, "Bono" (no afecto) si pagaba de menos.
+    const difOrig=c.dif,netoApp=c.netoA;
+    if(Math.abs(difOrig)>0.05){
+      const q2a=M[p.dni].q2;
+      for(let it=0;it<3&&Math.abs(c.dif)>0.005;it++){
+        if(c.dif>0)q2a.pre=r2((+q2a.pre||0)+c.dif);else q2a.bon=r2((+q2a.bon||0)-c.dif);
+        c=plameConciliar_(r,p);}
+      const aj=r2(difOrig-c.dif);
+      q2a.ajR08=aj;
+      if(Math.abs(aj)>1){
+        const cand=[['la comision (0103)',q2a.com||0],['el feriado (0107)',r.ing['0107']||0]].find(x=>x[1]>0&&Math.abs(Math.abs(aj)/x[1]-0.1137)<0.02||x[1]>0&&Math.abs(Math.abs(aj)/x[1]-0.13)<0.02);
+        avisosAj.push('AJUSTE R08 de S/ '+f2_(Math.abs(aj))+': la app calculaba S/ '+f2_(netoApp)+' y PLAME pago S/ '+f2_(r.neto)+'. Se cargo en '+(aj>0?'Otros descuentos (0706)':'Bono (no afecto)')+' para respetar el neto de PLAME.'+(cand?' Parece que PLAME dejo '+cand[0]+' fuera de la base de AFP/ONP.':' Revisa la causa (base AFP/ONP, 5ta, tope).'));}}
+    c.difOrig=difOrig;c.ajuste=r2(difOrig-c.dif);
+    c.nuevo=nuevo;c.avisos=av.concat(mv_.avisos,avisosAj);filas.push(c);});
   return{filas:filas,nuevos:nuevos};}
 function plameAgrupar_(regs){
   const g={};
@@ -8127,11 +8143,12 @@ function plameResultado_(resultados){
     html+='<h4 style="margin:10px 0 4px">'+String(res.m).padStart(2,'0')+'/'+res.a+(res.omitido?' — omitido'+(res.motivo?': '+res.motivo:''):'')+'</h4>';
     if(res.omitido)return;
     const mal=res.filas.filter(f=>Math.abs(f.dif)>0.05),ok=res.filas.length-mal.length;
-    html+='<p>'+res.filas.length+' trabajador(es): <b style="color:#15803D">'+ok+' cuadran con el neto de PLAME</b>'+(mal.length?' · <b style="color:#B91C1C">'+mal.length+' con diferencia</b>':'')+
+    const aj1=res.filas.filter(f=>f.ajuste&&Math.abs(f.ajuste)<=1).length,aj2=res.filas.filter(f=>Math.abs(f.ajuste||0)>1).length;
+    html+='<p>'+res.filas.length+' trabajador(es): <b style="color:#15803D">'+ok+' cuadran con el neto de PLAME</b>'+(aj1||aj2?' ('+(aj1?aj1+' con ajuste de centimos':'')+(aj1&&aj2?', ':'')+(aj2?'<b style="color:#B91C1C">'+aj2+' con ajuste mayor a S/ 1, revisar</b>':'')+')':'')+(mal.length?' · <b style="color:#B91C1C">'+mal.length+' con diferencia</b>':'')+
       ' · '+res.nuevos.length+' nuevo(s) en Personal · '+(res.guardado?'guardado en la carpeta':'sin guardar todavia (usa Guardar)')+'.</p>';
     const ver=res.filas.filter(f=>Math.abs(f.dif)>0.05||f.avisos.length);
     if(ver.length)html+='<table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">Trabajador</th><th>Neto PLAME</th><th>Neto sistema</th><th>Dif.</th><th style="text-align:left">Avisos</th></tr></thead><tbody>'+
-      ver.map(f=>'<tr style="border-top:1px solid var(--border,#ddd)"><td>'+escAttr_(f.nom)+' <span style="color:var(--ink3,#777)">'+escAttr_(f.dni)+'</span></td><td style="text-align:right">'+f.netoP.toFixed(2)+'</td><td style="text-align:right">'+f.netoA.toFixed(2)+'</td><td style="text-align:right;color:'+(Math.abs(f.dif)>0.05?'#B91C1C':'inherit')+'">'+f.dif.toFixed(2)+'</td><td>'+escAttr_(f.avisos.join(' · '))+'</td></tr>').join('')+'</tbody></table>';});
+      ver.map(f=>'<tr style="border-top:1px solid var(--border,#ddd)"><td>'+escAttr_(f.nom)+' <span style="color:var(--ink3,#777)">'+escAttr_(f.dni)+'</span></td><td style="text-align:right">'+f.netoP.toFixed(2)+'</td><td style="text-align:right">'+f.netoA.toFixed(2)+'</td><td style="text-align:right;color:'+(Math.abs(f.dif)>0.05||Math.abs(f.ajuste||0)>1?'#B91C1C':'inherit')+'">'+(f.ajuste?'ajuste '+f.ajuste.toFixed(2):f.dif.toFixed(2))+'</td><td>'+escAttr_(f.avisos.join(' · '))+'</td></tr>').join('')+'</tbody></table>';});
   plameModal_('Resultado de la importación',html||'<p>Nada que importar.</p>',[{t:'Cerrar',cls:'bp',fn:plameCerrarModal_}]);}
 
 /* --- BARRA DE ESTADO --- */
