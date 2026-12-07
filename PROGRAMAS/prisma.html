@@ -7885,6 +7885,12 @@ function plameVacRegistrar_(p,q1,q2,v1,v2,clave,fQ1,fQ2,av,vend){
       bq.incD.push({f:f,tipo:'VACACION',vsub:t[0],justificada:false,monto:0,dias:t[1],nota:'PLAME R08',vhRef:ref});});});
   plameUltVac_(p);
   if(aniv&&aniv<=me&&aniv>=ms)av.push('vacaciones: el aniversario de ingreso ('+fISO(aniv).split('-').reverse().join('/')+') cae en este mes y el R08 no trae fechas del descanso; se registraron '+tot+' d como '+(adelTot>0?(adelTot<tot?'gozadas y adelantadas':'adelantadas'):'gozadas')+'. Si no es asi, cambia el tipo en Incidencias');}
+// Deduccion de sueldo de versiones anteriores (solo para reconocer fichas que ella escribio).
+function plameSueldoAnt_(r){
+  let sg=0;(r.susp||[]).forEach(s=>{const t=String(s.motivo||'').toUpperCase();if(/SIN GOCE|^S\.P\./.test(t))sg+=+s.dias||0;});
+  const dias=(r.lab||0)+(r.nolab||0)+(r.sub||0)-sg,base=(r.ing['0121']||0)+(r.ing['0915']||0)+(r.ing['0916']||0);
+  if(!(dias>0)||!(base>0))return 0;
+  const v=base/dias*30;return Math.abs(v-Math.round(v))<0.06?Math.round(v):r2(v);}
 // Movimientos del mes. 15/15 los dias, montos en la 2da quincena. Requiere que
 // los selectores de periodo ya esten en el mes del archivo (blq/calc leen per()).
 function plameMovs_(r,p){
@@ -8009,7 +8015,12 @@ function plameAplicarGrupo_(regs,nombres,acum){
       if(!p.ing&&r.ingreso)p.ing=r.ingreso;
       if((!p.afp||p.afp==='-'||p.afp==='SIN AFILIAR')&&afp)p.afp=afp;
       if(!(+p.sue>0)&&sueInf)p.sue=sueInf;
-      else if(sueInf&&Math.abs(+p.sue-sueInf)>1)av.push('sueldo de la ficha ('+p.sue+') distinto al deducido de PLAME ('+sueInf+'); se respeto la ficha');
+      else if(sueInf&&Math.abs(+p.sue-sueInf)>1){
+        // valor que dejaba la deduccion anterior (dias calendario, sin 0118/0907): venia de una
+        // importacion previa, no lo escribio la persona -> se corrige
+        const sueOld=plameSueldoAnt_(r);
+        if(sueOld&&Math.abs(+p.sue-sueOld)<=0.02){av.push('sueldo de la ficha corregido de '+p.sue+' a '+sueInf+' (la importacion anterior lo dedujo mal en meses de 31 dias, febrero o con vacaciones)');p.sue=sueInf;}
+        else av.push('sueldo de la ficha ('+p.sue+') distinto al deducido de PLAME ('+sueInf+'); se respeto la ficha');}
     }
     if(r.ing['0201']>0&&p.asigFam===undefined)p.asigFam=true;
     if(r.aporte['0601']>0&&!p.comAfp)p.comAfp='FLUJO';
@@ -8149,7 +8160,27 @@ function plameResultado_(resultados){
     const ver=res.filas.filter(f=>Math.abs(f.dif)>0.05||f.avisos.length);
     if(ver.length)html+='<table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">Trabajador</th><th>Neto PLAME</th><th>Neto sistema</th><th>Dif.</th><th style="text-align:left">Avisos</th></tr></thead><tbody>'+
       ver.map(f=>'<tr style="border-top:1px solid var(--border,#ddd)"><td>'+escAttr_(f.nom)+' <span style="color:var(--ink3,#777)">'+escAttr_(f.dni)+'</span></td><td style="text-align:right">'+f.netoP.toFixed(2)+'</td><td style="text-align:right">'+f.netoA.toFixed(2)+'</td><td style="text-align:right;color:'+(Math.abs(f.dif)>0.05||Math.abs(f.ajuste||0)>1?'#B91C1C':'inherit')+'">'+(f.ajuste?'ajuste '+f.ajuste.toFixed(2):f.dif.toFixed(2))+'</td><td>'+escAttr_(f.avisos.join(' · '))+'</td></tr>').join('')+'</tbody></table>';});
-  plameModal_('Resultado de la importación',html||'<p>Nada que importar.</p>',[{t:'Cerrar',cls:'bp',fn:plameCerrarModal_}]);}
+  PLAME_ULT_=resultados;
+  plameModal_('Resultado de la importación',html||'<p>Nada que importar.</p>',[
+    {t:'Descargar DNI y trabajadores (Excel)',cls:'bo',fn:plameExcelTrabajadores_},
+    {t:'Cerrar',cls:'bp',fn:plameCerrarModal_}]);}
+let PLAME_ULT_=[];
+// Excel con DNI y nombre de los trabajadores del ultimo lote importado (sin repetir DNI aunque
+// aparezcan en varios meses), para armar los anexos.
+function plameExcelTrabajadores_(){
+  const vistos={},filas=[];
+  (PLAME_ULT_||[]).forEach(res=>{if(res.omitido)return;(res.filas||[]).forEach(f=>{
+    if(!f.dni||vistos[f.dni])return;vistos[f.dni]=1;filas.push([String(f.dni),String(f.nom||'')]);});});
+  if(!filas.length){alert('No hay trabajadores para descargar.');return;}
+  if(!hayXLSX())return;
+  filas.sort((a,b)=>a[1]<b[1]?-1:(a[1]>b[1]?1:0));
+  const ws=XLSX.utils.aoa_to_sheet([['DNI','TRABAJADOR']].concat(filas));
+  ws['!cols']=[{wch:14},{wch:44}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Trabajadores');
+  const arch='PLAME_trabajadores_'+String(CFG.RUC||'').slice(0,11)+'.xlsx';
+  XLSX.writeFile(wb,arch);
+  toast('Excel generado: '+arch+' ('+filas.length+' trabajadores)','ok');}
 
 /* --- BARRA DE ESTADO --- */
 function estadoTxt(){
