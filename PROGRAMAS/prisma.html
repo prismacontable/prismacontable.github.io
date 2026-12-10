@@ -3944,10 +3944,11 @@ function asientoCuadra(){const{A1,A2,A3}=lineasAsiento();
 function rAsientos(){
   const{A1,A2,A3}=lineasAsiento();
   const col=c=>c[0]==='9'?(c[1]==='1'?'var(--c91)':c[1]==='4'?'var(--c94)':'var(--c95)'):'var(--ink)';
-  const blq=(tit,L)=>{
-    if(!L.length)return '<p style="font-weight:700;color:var(--tit);margin:14px 0 6px">'+tit+'</p><p style="font-size:11px;color:var(--ink3)">Sin movimientos.</p>';
+  const blq=(tit,L,nota)=>{
+    const nt=nota?'<p style="font-size:11px;color:var(--ink3);margin:-2px 0 8px;max-width:760px">'+nota+'</p>':'';
+    if(!L.length)return '<p style="font-weight:700;color:var(--tit);margin:14px 0 6px">'+tit+'</p>'+nt+'<p style="font-size:11px;color:var(--ink3)">Sin movimientos.</p>';
     const d=sumD(L),h=sumH(L),ok=Math.abs(d-h)<.05;
-    return '<p style="font-weight:700;color:var(--tit);margin:14px 0 6px">'+tit+'</p><div class="ag">'+
+    return '<p style="font-weight:700;color:var(--tit);margin:14px 0 6px">'+tit+'</p>'+nt+'<div class="ag">'+
      '<div class="agh">CUENTA</div><div class="agh">ANEXO</div><div class="agh">GLOSA</div>'+
      '<div class="agh" style="text-align:right">DEBE</div><div class="agh" style="text-align:right">HABER</div>'+
      L.map(x=>'<div class="agc" style="font-weight:600;color:'+col(x.cta)+'">'+x.cta+
@@ -3961,7 +3962,8 @@ function rAsientos(){
      '<div class="cuadra" style="color:'+(ok?'var(--green2)':'var(--red2)')+'">'+(ok?'CUADRA':'DIFERENCIA '+f(r2(d-h)))+'</div></div>';};
   document.getElementById('wAsi').innerHTML=
    blq('ASIENTO 1 — PLANILLA DEL MES',A1)+
-   blq('ASIENTO 2 — PROVISION DE VACACIONES',A2);
+   blq('ASIENTO 2 — PROVISION DE BENEFICIOS SOCIALES',A2,
+     'Solo el devengue del mes, segun el regimen de cada trabajador: Microempresa = vacaciones; Pequeña empresa y Regimen general = vacaciones, CTS y gratificacion (+ bonificacion extraordinaria). Gasto por centro de costo y cuenta 41 con el DNI de cada trabajador. Lo que se paga en el mes (vacaciones, gratificacion, CTS o liquidacion) va en el asiento 1.');
 }
 /* BOLETAS */
 /* La orientacion se guarda en el navegador: la eliges una vez y queda. Al
