@@ -1581,17 +1581,21 @@ function mes(p){
   const baseSal=r2(a.baseSal+b.baseSal);   // sin los dias subsidiados
   const dm=r2(a.dm+b.dm),dmd=(a.dmd||0)+(b.dmd||0);
   let es=0,baseES=0,minAp=false,sis=false;
-  if(!a.rh&&dias>0){
+  // Los dias de vacacion (gozada/adelantada) son remuneracion y generan EsSalud aunque no se
+  // hayan trabajado: sin esto, quien tiene todo el periodo de vacaciones (Dias = 0) quedaba sin
+  // EsSalud. Los dias de subsidio por descanso medico siguen sin sumar (no generan aporte).
+  const diasES=dias+(+a.vd||0)+(+b.vd||0);
+  if(!a.rh&&diasES>0){
     // La RMV que corresponde a ESTE periodo (per().a/per().m) -no siempre la
     // de hoy-, para que reabrir un periodo ya guardado despues de que la RMV
     // cambie siga mostrando lo que realmente aplicaba entonces. Ver
     // tasaDe_()/CFG.__hist; sin historial cargado, se comporta igual que
     // siempre (CFG.RMV de hoy).
     const pr_=per(),rmvPeriodo=tasaDe_(CFG,'RMV',pr_.a,pr_.m);
-    const sa=saludPatronal_(p,CFG,baseSal,dias,rmvPeriodo);
+    const sa=saludPatronal_(p,CFG,baseSal,diasES,rmvPeriodo);
     baseES=sa.baseES;minAp=sa.minAp;es=sa.es;sis=sa.sis;
   }
-  const vl=(!a.rh&&dias>0)?CFG.VL:0;
+  const vl=(!a.rh&&diasES>0)?CFG.VL:0;
   const bs=(!a.rh)?benef(p,per().a,per().m):null;
   const vacProv=bs?bs.vac:0;
   return {q1:a,q2:b,dias,base,baseES,minAp,es,sis,vl,vacProv,bs,faltaImp:r2(a.faltaImp+b.faltaImp),
@@ -2098,6 +2102,22 @@ function escAttr_(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/
 // guardado en aplicar()) restringiendo el charset a lo que un documento de
 // verdad usa. Auditoria de bugs, ver AUDITORIA-PRISMA.md.
 function saneaDni_(v){return String(v==null?'':v).replace(/[^A-Za-z0-9-]/g,'');}
+/* El documento es la llave de los movimientos (M[dni]) y de todas las busquedas
+   (P.find por dni). Si dos personas quedan con el documento VACIO comparten el
+   mismo registro: una falta puesta a una se veia en todas. Por eso a quien no
+   tiene documento se le da uno provisional unico (SIN-DNI-<n>); al escribir el
+   documento real, setP traslada sus movimientos a ese numero. */
+function dniUnicos_(){
+  let n=0;
+  const usados=new Set(P.map(p=>p.dni).filter(Boolean));
+  P.forEach(p=>{
+    if(String(p.dni==null?'':p.dni).trim())return;
+    let k='SIN-DNI-'+p.id;while(usados.has(k))k+='x';
+    usados.add(k);
+    // los movimientos guardados bajo la llave vacia (compartidos) pasan a la primera persona
+    if(M&&M['']&&!M[k]&&n===0){M[k]=M[''];delete M[''];}
+    p.dni=k;n++;});
+  return n;}
 // celda de la grilla: SOLO LECTURA. Antes era un boton que abria el detalle
 // de incidencias; ahora esa edicion vive en la pestana Incidencias (antes
 // "Reportes"), asi que el boton se quito de aqui para no duplicar la misma
@@ -2105,7 +2125,8 @@ function saneaDni_(v){return String(v==null?'':v).replace(/[^A-Za-z0-9-]/g,'');}
 // vistazo, el total ya cargado (mov.f/mov.tar siempre estan al dia,
 // sincronizados por incDSync o por icSetCell_ tras cada edicion).
 function incBtnCell(dni,q,mov,modo){
-  const val=modo==='tar'?(mov.tar>0?f(mov.tar):''):(mov.f>0?String(mov.f):'');
+  const fd=r2((+mov.f||0)+(+mov.faltaHoras||0)/(CFG.JOR||8));
+  const val=modo==='tar'?(mov.tar>0?f(mov.tar):''):(fd>0?String(fd):'');
   return '<td class="ctr" title="'+(modo==='tar'?'Tardanza':'Faltas')+' de este periodo -se edita en Asistencia" '+
     'style="color:var(--ink2);font-variant-numeric:tabular-nums">'+val+'</td>';}
 /* EDICION */
@@ -2118,6 +2139,7 @@ function setP(id,c,v){const p=P.find(x=>x.id===id);if(!p)return;
       pasarLiquidacion(p.dni,true);},60);
   }
   if(c==='dni'){v=saneaDni_(v);const ant=p.dni;
+    if(!v){R();return;}   // el documento no puede quedar vacio (es la llave de sus movimientos)
     if(v&&v!==ant){
       if(P.some(x=>x.id!==id&&x.dni===v)){alert('Ya existe otra persona con el documento '+v+'.');R();return;}
       if(M[ant]){M[v]=M[ant];delete M[ant];}}}
@@ -2164,7 +2186,7 @@ function setReg(id,v){const p=P.find(x=>x.id===id);if(!p)return;p.reg=REG[v]?v:'
   R();}
 function setSalud(id,v){const p=P.find(x=>x.id===id);if(!p)return;p.salud=(v==='SIS'&&(p.reg||'MICRO')==='MICRO')?'SIS':'ESSALUD';R();}
 function addTrab(){const id=Math.max(0,...P.map(p=>p.id))+1;
-  const nuevo={id,dni:'',nom:'NUEVA PERSONA',car:'',cc:'94',tipo:'PLANILLA',afp:'AFP INTEGRA',
+  const nuevo={id,dni:'SIN-DNI-'+id,nom:'NUEVA PERSONA',car:'',cc:'94',tipo:'PLANILLA',afp:'AFP INTEGRA',
     sue:CFG.RMV,ing:new Date().toISOString().slice(0,10),ces:'',est:'ACTIVO',reg:'MICRO'};
   // Pedido de Eduardo: el nuevo ingreso debe quedar al final del bloque de
   // PLANILLA, es decir justo ANTES del primer Recibo por Honorarios/Dieta
@@ -2217,7 +2239,7 @@ function costoPeriodoDe_(lista,mapM,modoHist,cfg){
   return (lista||[]).filter(p=>p.est!=='CESADO'&&p.tipo==='PLANILLA').map(p=>{
     const mv_=(mapM&&mapM[p.dni])||{};
     const a=calcQuincena_(p,mv_.q1||bl(),tope,cfg),b=calcQuincena_(p,mv_.q2||bl(),tope,cfg);
-    const ing=r2(a.ing+b.ing),dias=a.dias+b.dias;
+    const ing=r2(a.ing+b.ing),dias=a.dias+b.dias+(+a.vd||0)+(+b.vd||0);
     let es=0,vl=0;
     if(dias>0){
       const baseSal=r2((a.baseSal||0)+(b.baseSal||0));
@@ -3511,15 +3533,34 @@ function vacHistSync_(p){
      vacDiasEnPeriodo_). */
 let ICQ=1;
 function icSetQ_(q){ICQ=esMensual()?2:(+q===2?2:1);rIncCtrl();}
+// Aviso: faltas y vacaciones en el mismo periodo. La falta se descuenta aparte y baja la base de
+// AFP/ONP/EsSalud; si esos dias son las mismas vacaciones, la falta anula lo pagado por vacacion.
+function icAvisoFaltaVac_(dni){
+  try{
+    const p=P.find(x=>x.dni===dni),mov=mv(dni,ICQ);
+    if(!p||!mov)return;
+    const vd=+mov.v||0,fd=r2((+mov.f||0)+(+mov.faltaHoras||0)/(CFG.JOR||8));
+    if(vd>0&&fd>0){
+      const c=calc(p,ICQ);
+      toast('Ojo: '+p.nom.split(' ')[0]+' tiene '+fd+' dia(s) de falta y '+vd+' de vacacion en este periodo. La falta descuenta S/ '+f(c.faltaImp)+' y baja la base de AFP/ONP y EsSalud. Si esos dias son las mismas vacaciones, quita la falta.','err');}
+  }catch(e){}}
 function icSetCell_(dni,campo,val){
   const n=Math.max(0,r2(+String(val).replace(',','.')||0));
   if(campo==='f'||campo==='tar'){
     const mov=mv(dni,ICQ);
     if((mov.incD||[]).length)return; // bloqueado: ya tiene detalle por fecha, se edita con el +
+    if(campo==='f'){
+      // Admite fracciones de dia (faltas por horas: 0.25 = 2 h de una jornada de 8). El PLAME
+      // solo declara dias enteros: el entero va a mov.f y el resto se descuenta por horas
+      // (mov.faltaHoras), igual que cuando sale del detalle por fecha (ver incDTotales).
+      const ent=Math.floor(n+1e-9);
+      mov.faltaHoras=r2((n-ent)*CFG.JOR);
+      setM(dni,ICQ,'f',ent);
+      diasAutoDelPeriodo_(dni,ICQ);R();icAvisoFaltaVac_(dni);return;}
     setM(dni,ICQ,campo,n);
-    if(campo==='f')diasAutoDelPeriodo_(dni,ICQ);
   } else if(campo==='goz'||campo==='adel'||campo==='vend'){
     vacQuickSet_(dni,campo==='adel'?'ADELANTADA':(campo==='vend'?'VENDIDA':'GOZADA'),n);
+    if(campo!=='vend')icAvisoFaltaVac_(dni);
   }}
 function rIncCtrl(){
   const w=document.getElementById('wIncCtrl');if(!w)return;
@@ -3547,13 +3588,13 @@ function rIncCtrl(){
     // (ver f()/f0())-. Se pareja aqui solo para 'tar' (es dinero); los dias
     // (faltas/vacaciones) siguen tal cual, mostrar "7.50" en vez de "7.5" no
     // aporta ahi y el input sigue aceptando medios dias igual.
-    const cellNum=(campo,val,title,soloLectura)=>'<td class="num"><input data-f="'+campo+'" type="number" min="0" step="'+(campo==='tar'?'.01':'.5')+'" class="'+(campo==='tar'?'w90':'w45')+'" value="'+(campo==='tar'?(+val||0).toFixed(2):(val||0))+'" title="'+title+'"'+
+    const cellNum=(campo,val,title,soloLectura)=>'<td class="num"><input data-f="'+campo+'" type="number" min="0" step="'+(campo==='tar'?'.01':(campo==='f'?'any':'.5'))+'" class="'+(campo==='tar'?'w90':'w45')+'" value="'+(campo==='tar'?(+val||0).toFixed(2):(val||0))+'" title="'+title+'"'+
       ((soloLectura||BLOQ)?' disabled':'')+
       ' onchange="icSetCell_(\''+p.dni+'\',\''+campo+'\',this.value)"></td>';
     return '<tr><td class="ctr">'+(i+1)+'</td><td style="font-size:10.5px">'+p.dni+'</td><td>'+escAttr_(p.nom)+'</td>'+
       '<td class="ctr">'+(p.est==='CESADO'?'<span class="chip err" style="display:inline-flex"><span class="dot"></span>cesado</span>':'activo')+'</td>'+
       '<td class="ctr"><button type="button" class="bs" style="padding:2px 9px" onclick="abrirInc(\''+p.dni+'\','+ICQ+')" title="Agregar o editar por fecha exacta (falta, tardanza o vacacion)">+</button></td>'+
-      cellNum('f',mov.f,bloqueado?'Ya tiene detalle por fecha: edita con el +':'Faltas de esta quincena',bloqueado)+
+      cellNum('f',r2((+mov.f||0)+(+mov.faltaHoras||0)/(CFG.JOR||8)),bloqueado?'Ya tiene detalle por fecha: edita con el +':'Faltas de esta quincena, en dias. Admite decimales para faltas por horas (0.25 = 2 h si la jornada es de 8 h)',bloqueado)+
       cellNum('tar',mov.tar,bloqueado?'Ya tiene detalle por fecha: edita con el +':'S/ de tardanza de esta quincena',bloqueado)+
       cellNum('goz',vacDiasEnPeriodo_(p,ICQ,'GOZADA'),'Dias de vacaciones gozadas en este periodo -se aplican solos al Vac. dias de la quincena/mes',false)+
       cellNum('adel',vacDiasEnPeriodo_(p,ICQ,'ADELANTADA'),'Dias de vacaciones adelantadas en este periodo -se aplican solos al Vac. dias de la quincena/mes',false)+
@@ -4736,6 +4777,7 @@ function irDecl_(v){
   const b=document.querySelector('nav button[data-t="decl"]');
   if(b)T(b);}
 function R(){
+  dniUnicos_();   // nadie sin documento: compartirian los movimientos (ver dniUnicos_)
   // Cierra el menu de filtro estilo Excel si estaba abierto: cualquier rXxx()
   // de abajo reconstruye su tabla entera con innerHTML, asi que el boton que
   // abrio el menu puede dejar de existir (nodo nuevo) -mejor cerrarlo que
@@ -5522,7 +5564,7 @@ function rIncModal(){
       :esDom?'<input type="number" min="1" step="1" class="w45" value="'+(x.dias||1)+'" title="Dias de descanso semanal trabajados en esta fecha (sin descanso sustitutorio): se pagan con la sobretasa del feriado" onchange="setIncFila(\''+dni+'\','+q+','+i+',\'dias\',this.value)"'+(BLOQ?' disabled':'')+'>'
       :esVac?'<input type="number" min="0" step=".5" class="w45" value=""'+(x.dias||1)+'" title="Dias de vacaciones ('+(esVacVend?'vendidas':esVacAdel?'adelantadas':'gozadas')+') en esta fecha -admite medio dia, ej. 7.5" onchange="setIncFila(\''+dni+'\','+q+','+i+',\'dias\',this.value)"'+(BLOQ?' disabled':'')+'>'
       :'<div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">'+
-        '<input type="number" min=".5" step=".5" class="w45" value="'+(x.dias||1)+'" title="Dias de falta (admite medio dia, 0.5 -el PLAME solo declara dias enteros: el medio dia se descuenta por horas, sin tocar el conteo de Dias Laborados)" onchange="setIncFila(\''+dni+'\','+q+','+i+',\'dias\',this.value)"'+(BLOQ?' disabled':'')+'>'+
+        '<input type="number" min=".01" step="any" class="w45" value="'+(x.dias||1)+'" title="Dias de falta; admite decimales para faltas por horas (0.25 = 2 h si la jornada es de 8 h). El PLAME solo declara dias enteros: la parte decimal se descuenta por horas, sin tocar el conteo de Dias Laborados" onchange="setIncFila(\''+dni+'\','+q+','+i+',\'dias\',this.value)"'+(BLOQ?' disabled':'')+'>'+
         '<label style="font-size:11px;display:flex;align-items:center;gap:4px"><input type="checkbox" '+(x.justificada?'checked':'')+' onchange="setIncFila(\''+dni+'\','+q+','+i+',\'justificada\',this.checked)"'+(BLOQ?' disabled':'')+'> Justificada</label></div>')+'</td>'+
     '<td><input type="text" placeholder="Motivo (opcional)" value="'+escAttr_(x.nota||'')+'" style="width:170px" onchange="setIncFila(\''+dni+'\','+q+','+i+',\'nota\',this.value)"'+(BLOQ?' disabled':'')+'></td>'+
     '<td class="ctr"><button type="button" class="bd" style="padding:2px 7px" onclick="delIncFila(\''+dni+'\','+q+','+i+')"'+(BLOQ?' disabled':'')+'>X</button></td></tr>';}).join('');
@@ -5574,7 +5616,7 @@ function setIncFila(dni,q,i,campo,v){
     // antes se redondeaba a entero con Math.round y se perdia el medio dia
     // -bug reportado por el usuario-; ahora se guarda con r2 (2 decimales),
     // igual que vacMirrorSync_/vacQuickSet_ mas abajo.
-    x.dias=x.tipo==='FALTA'?Math.max(.5,Math.round((+v||0)*2)/2):(x.tipo==='DOMINICAL'?Math.max(1,Math.round(+v||1)):Math.max(0,r2(+v||0)));}
+    x.dias=x.tipo==='FALTA'?Math.max(.01,r2(+v||0)):(x.tipo==='DOMINICAL'?Math.max(1,Math.round(+v||1)):Math.max(0,r2(+v||0)));}
   else if(campo==='nota')x.nota=String(v||'').trim();
   if(x.tipo==='VACACION'){delete x.hist;vacMirrorSync_(dni,x);}else marcarHist_(x);
   incDSync(mov);diasAutoDelPeriodo_(dni,q);
@@ -5960,12 +6002,18 @@ function restaurarPlan(){
    generar, asi que esto es comodidad, no el control. */
 function rucsPermitidos(){return (typeof SESION!=='undefined'&&SESION.rucs)?SESION.rucs:[];}
 function rucLibre(){const r=rucsPermitidos();return r.length===0||r.indexOf('*')>=0;}
+function selNom(){
+  return '<span class="rucbox" style="display:flex;width:100%"><input id="empInp" value="'+escAttr_(CFG.EMP)+'" autocomplete="off" spellcheck="false" '+
+    'placeholder="Razon social: escribe para buscar o cambiar de empresa" title="Haz clic o escribe parte del nombre para ver y cambiar a otra empresa de tu carpeta. Si escribes un nombre nuevo, se cambia la razon social de esta empresa." '+
+    'onfocus="rucAbrir_(this)" onclick="rucAbrir_(this)" oninput="rucFiltrar_(this)" onkeydown="rucTecla_(event,this)" onchange="rucCambio_(this)" '+
+    'style="flex:1;min-width:0;text-align:left">'+
+    '<button type="button" class="rucfl" tabindex="-1" onmousedown="event.preventDefault()" onclick="rucAlternar_(\'empInp\')" title="Ver empresas de la carpeta">&#9662;</button></span>';}
 function selRuc(){
   return '<span class="rucbox"><input id="rucInp" value="'+escAttr_(CFG.RUC)+'" inputmode="text" autocomplete="off" spellcheck="false" '+
     'placeholder="RUC o nombre" title="Escribe el RUC o parte del nombre de la empresa. Con la flecha o un clic ves las empresas de tu carpeta." '+
     'onfocus="rucAbrir_(this)" onclick="rucAbrir_(this)" oninput="rucFiltrar_(this)" onkeydown="rucTecla_(event,this)" onchange="rucCambio_(this)" '+
     'style="width:150px;text-align:left;font-variant-numeric:tabular-nums">'+
-    '<button type="button" class="rucfl" tabindex="-1" onmousedown="event.preventDefault()" onclick="rucAlternar_()" title="Ver empresas de la carpeta">&#9662;</button></span>';}
+    '<button type="button" class="rucfl" tabindex="-1" onmousedown="event.preventDefault()" onclick="rucAlternar_(\'rucInp\')" title="Ver empresas de la carpeta">&#9662;</button></span>';}
 /* --- lista desplegable de empresas -------------------------------------
    Sale de las carpetas RUC (11 digitos) de la carpeta conectada: el nombre se
    lee del ultimo mes guardado de cada una. Los nombres ya vistos se recuerdan
@@ -5976,7 +6024,21 @@ function rucNombres_(){try{return JSON.parse(localStorage.getItem(RUCN_KEY)||'{}
 function rucNombreGuardar_(ruc,nom){
   if(!/^\d{11}$/.test(String(ruc||''))||!nom)return;
   try{const c=rucNombres_();if(c[ruc]!==nom){c[ruc]=nom;localStorage.setItem(RUCN_KEY,JSON.stringify(c));}}catch(e){}}
-let RUC_LISTA=[],RUC_ESC=null,RUC_ACT=-1,RUC_ESTADO='';
+let RUC_LISTA=[],RUC_ESC=null,RUC_ACT=-1,RUC_ESTADO='',RUC_ID='rucInp',RUC_TOCADO=false,RUC_HND=new Set();
+/* Si conectas la carpeta de UNA empresa (...\20601671515) el navegador no deja ver las
+   carpetas vecinas. Para poder cambiar igual, se recuerda en este navegador la carpeta
+   de cada empresa que ya conectaste (el permiso se pide al elegirla). */
+const rucRaizEsEmpresa_=()=>!!ROOT&&/^\d{11}$/.test(String(ROOT.name).trim());
+async function rucRegistrar_(ruc,h){
+  try{
+    if(!h||!/^\d{11}$/.test(String(ruc||'')))return;
+    await idbSet('emp:'+ruc,h);
+    const l=(await idbGet('emps'))||[];
+    if(l.indexOf(ruc)<0){l.push(ruc);await idbSet('emps',l);}
+    RUC_HND.add(ruc);
+  }catch(e){}}
+async function rucCargarHandles_(){
+  try{const l=(await idbGet('emps'))||[];RUC_HND=new Set(l);}catch(e){}}
 async function rucNombreDeDir_(h){
   try{
     const an=[];for await(const [k,v] of h.entries())if(v.kind==='directory'&&/^\d{4}$/.test(k))an.push([k,v]);
@@ -5997,7 +6059,7 @@ async function rucEscanear_(){
   let ok=false;try{ok=await permiso(ROOT,false);}catch(e){}
   if(!ok)return{items:out,estado:'sin-permiso'};
   const cand=[];
-  if(/^\d{11}$/.test(String(ROOT.name).trim()))cand.push([String(ROOT.name).trim(),ROOT]);
+  if(/^\d{11}$/.test(String(ROOT.name).trim())){cand.push([String(ROOT.name).trim(),ROOT]);rucRegistrar_(String(ROOT.name).trim(),ROOT);}
   else{try{for await(const [k,v] of ROOT.entries())if(v.kind==='directory'&&/^\d{11}$/.test(k))cand.push([k,v]);}catch(e){}}
   const cache=rucNombres_();
   for(const [ruc,h] of cand){
@@ -6015,7 +6077,8 @@ function rucArmarLista_(){
   (RUC_ESC&&RUC_ESC.items||[]).forEach(x=>add(x.ruc,x.nombre,x.ultimo,true));
   if(rest)rest.forEach(r=>add(r,'','',false));
   if(/^\d{11}$/.test(String(CFG.RUC||'')))add(CFG.RUC,CFG.EMP,'',false);
-  Object.keys(cache).forEach(r=>{if(rucLibre()&&!RUC_ESC)add(r,cache[r],'',false);});
+  // con una sola carpeta de empresa conectada no se pueden ver las demas: se muestran las ya usadas
+  Object.keys(cache).forEach(r=>{if(rucLibre()&&(!RUC_ESC||RUC_ESC.estado!=='ok'||rucRaizEsEmpresa_()))add(r,cache[r],'',false);});
   items.sort((x,y)=>(x.nombre||'~').localeCompare(y.nombre||'~','es')||x.ruc.localeCompare(y.ruc));
   return items;}
 function rucFiltrados_(q){
@@ -6039,14 +6102,14 @@ function rucPop_(){
     d.addEventListener('mousedown',e=>{
       e.preventDefault();
       const it=e.target.closest&&e.target.closest('.rucit');
-      if(it)rucElegir_(it.getAttribute('data-ruc'));});}
+      if(it){rucElegir_(it.getAttribute('data-ruc'));return;}
+      if(e.target.closest&&e.target.closest('[data-act="conectar"]')){rucCerrar_();if(typeof conectarCarpeta==='function')conectarCarpeta();}});}
   return d;}
 function rucPintar_(){
-  const inp=document.getElementById('rucInp'),d=rucPop_();
+  const inp=document.getElementById(RUC_ID),d=rucPop_();
   if(!inp){rucCerrar_();return;}
-  const q=inp===document.activeElement||RUC_ABIERTO?inp.value:'';
-  const esRuc=/^\d{11}$/.test(inp.value.trim());
-  const fl=esRuc&&inp.value.trim()===CFG.RUC?RUC_LISTA:rucFiltrados_(inp.value);
+  // al abrir se ve la lista completa; solo se filtra cuando el usuario escribe
+  const fl=RUC_TOCADO?rucFiltrados_(inp.value):RUC_LISTA;
   RUC_FILT=fl;if(RUC_ACT>=fl.length)RUC_ACT=fl.length-1;
   let h='';
   if(RUC_ESTADO==='cargando'&&!RUC_LISTA.length)h='<div class="rucmsg">Buscando empresas en la carpeta...</div>';
@@ -6055,7 +6118,9 @@ function rucPintar_(){
       (!ROOT?' Conecta la carpeta de datos para ver tus empresas.':(RUC_ESC&&RUC_ESC.estado==='sin-permiso'?' Pulsa Sincronizar para dar permiso a la carpeta.':''))+
       (/^\d{11}$/.test(inp.value.trim())?' Enter usa ese RUC.':'')+'</div>';}
   else h=fl.map((x,i)=>'<div class="rucit'+(i===RUC_ACT?' on':'')+(x.ruc===CFG.RUC?' cur':'')+'" data-ruc="'+x.ruc+'"><b>'+x.ruc+'</b><span class="nm">'+
-    (x.nombre?escAttr_(x.nombre):'<i style="color:var(--ink3)">sin nombre guardado</i>')+'</span>'+(x.ultimo?'<small>ult. '+x.ultimo.slice(4)+'/'+x.ultimo.slice(0,4)+'</small>':'')+'</div>').join('');
+    (x.nombre?escAttr_(x.nombre):'<i style="color:var(--ink3)">sin nombre guardado</i>')+'</span>'+(x.ultimo?'<small>ult. '+x.ultimo.slice(4)+'/'+x.ultimo.slice(0,4)+'</small>':
+      (rucRaizEsEmpresa_()&&x.ruc!==CFG.RUC&&!RUC_HND.has(x.ruc)?'<small title="Conecta su carpeta una vez para poder cambiar a ella">sin carpeta</small>':''))+'</div>').join('');
+  if(rucRaizEsEmpresa_()&&RUC_ESTADO!=='cargando')h+='<div class="rucmsg" style="border-top:1px solid var(--border);margin-top:4px;font-size:11px">Tienes conectada la carpeta de una sola empresa, por eso solo ves las que ya abriste aqui. Para ver todas, conecta la carpeta que las contiene. <a href="#" data-act="conectar" style="color:var(--tit);font-weight:700" onclick="return false">Conectar otra carpeta</a></div>';
   d.innerHTML=h;
   const r=inp.getBoundingClientRect();
   d.style.left=Math.max(8,Math.min(r.left,window.innerWidth-360))+'px';
@@ -6064,19 +6129,21 @@ function rucPintar_(){
 let RUC_ABIERTO=false,RUC_FILT=[];
 function rucCerrar_(){RUC_ABIERTO=false;const d=document.getElementById('rucPop');if(d)d.style.display='none';}
 async function rucAbrir_(inp){
-  if(RUC_ABIERTO&&document.getElementById('rucPop')&&document.getElementById('rucPop').style.display==='block')return;
-  RUC_ABIERTO=true;RUC_ACT=-1;
+  if(RUC_ABIERTO&&RUC_ID===inp.id&&document.getElementById('rucPop')&&document.getElementById('rucPop').style.display==='block')return;
+  RUC_ID=inp.id||'rucInp';RUC_ABIERTO=true;RUC_ACT=-1;RUC_TOCADO=false;
   RUC_LISTA=rucArmarLista_();RUC_ESTADO='cargando';rucPintar_();
+  await rucCargarHandles_();
   try{RUC_ESC=await rucEscanear_();}catch(e){RUC_ESC={items:[],estado:'error'};}
   RUC_ESTADO='listo';
   if(!RUC_ABIERTO)return;
   RUC_LISTA=rucArmarLista_();rucPintar_();}
-function rucAlternar_(){
-  const inp=document.getElementById('rucInp');if(!inp)return;
-  if(RUC_ABIERTO){rucCerrar_();return;}
+function rucAlternar_(id){
+  const inp=document.getElementById(id||'rucInp');if(!inp)return;
+  if(RUC_ABIERTO&&RUC_ID===inp.id){rucCerrar_();return;}
   inp.focus();rucAbrir_(inp);}
 function rucFiltrar_(inp){
-  if(!RUC_ABIERTO){rucAbrir_(inp);return;}
+  RUC_TOCADO=true;
+  if(!RUC_ABIERTO||RUC_ID!==inp.id){rucAbrir_(inp);RUC_TOCADO=true;return;}
   RUC_ACT=-1;rucPintar_();}
 function rucTecla_(e,inp){
   if(e.key==='Escape'){rucCerrar_();return;}
@@ -6089,9 +6156,24 @@ function rucTecla_(e,inp){
     e.preventDefault();
     if(RUC_ABIERTO&&RUC_ACT>=0&&RUC_FILT[RUC_ACT]){rucElegir_(RUC_FILT[RUC_ACT].ruc);return;}
     rucCambio_(inp);}}
-// Confirmacion al salir del campo / Enter: RUC completo, o nombre con una sola coincidencia.
+// Vuelve a mostrar en los campos la empresa activa (cuando se cancela o no se cambia)
+function rucRestaurar_(soloRuc){
+  const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;
+  if(!soloRuc){const n=document.getElementById('empInp');if(n)n.value=CFG.EMP;}}
+// Confirmacion al salir del campo / Enter.
+//  - Campo RUC: RUC completo, o nombre con una sola coincidencia.
+//  - Campo Razon social: si el nombre es el de otra empresa de la lista, se cambia a ella;
+//    cualquier otro texto cambia la razon social de la empresa abierta (como antes).
 function rucCambio_(inp){
   const v=String(inp.value||'').trim();
+  if(inp.id==='empInp'){
+    const t=rucNorm_(v);
+    const ex=t?RUC_LISTA.filter(x=>x.ruc!==CFG.RUC&&rucNorm_(x.nombre)===t):[];
+    if(ex.length===1){rucElegir_(ex[0].ruc);return;}
+    rucCerrar_();
+    if(!v){inp.value=CFG.EMP;return;}
+    if(v.toUpperCase()!==CFG.EMP)setEmpresa('nom',v);
+    return;}
   if(!v||v===CFG.RUC){rucCerrar_();inp.value=CFG.RUC;return;}
   if(/^\d{11}$/.test(v)){rucElegir_(v);return;}
   const f=rucFiltrados_(v);
@@ -6100,10 +6182,19 @@ function rucCambio_(inp){
 async function rucElegir_(ruc){
   rucCerrar_();
   const it=RUC_LISTA.find(x=>x.ruc===ruc),nombre=it&&it.nombre||rucNombres_()[ruc]||'';
-  if(ruc===CFG.RUC){const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;return;}
+  if(ruc===CFG.RUC){rucRestaurar_();return;}
+  // carpeta de una sola empresa conectada: para pasar a otra hace falta su carpeta recordada
+  let hNueva=null;
+  if(ROOT&&rucRaizEsEmpresa_()&&String(ROOT.name).trim()!==ruc){
+    try{hNueva=await idbGet('emp:'+ruc);}catch(e){}
+    let ok=false;try{ok=!!hNueva&&await permiso(hNueva,true);}catch(e){}
+    if(!ok){
+      toast('No tengo la carpeta de '+(nombre||ruc)+'. Conectala una vez con "Conectar carpeta", o conecta la carpeta que contiene todas tus empresas.','');
+      rucRestaurar_();return;}}
   if(ROOT&&typeof hayCambios==='function'&&hayCambios()&&
      !confirm('Hay cambios sin guardar en la empresa actual.\nSi cambias de empresa se pierden. Continuar?')){
-    const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;return;}
+    rucRestaurar_();return;}
+  if(hNueva){ROOT=hNueva;try{await idbSet('root',hNueva);}catch(e){}}
   const antes=CFG.RUC;
   setEmpresa('ruc',ruc);
   if(CFG.RUC!==ruc){return;}   // rechazado (RUC no valido o no habilitado)
@@ -6120,7 +6211,7 @@ document.addEventListener('mousedown',e=>{
   if(!RUC_ABIERTO)return;
   const t=e.target;
   if(t&&t.closest&&(t.closest('#rucPop')||t.closest('.rucbox')))return;
-  rucCerrar_();const i=document.getElementById('rucInp');if(i)i.value=CFG.RUC;});
+  rucCerrar_();if(RUC_ID==='rucInp')rucRestaurar_(true);});   // en Razon social el texto escrito lo confirma onchange
 function notaRuc(){
   const r=rucsPermitidos().filter(x=>x!=='*');
   if(rucLibre())return 'Tu usuario no tiene RUC restringidos, puedes declarar para cualquier empresa. Se guarda con el periodo y se arrastra al mes siguiente.';
@@ -6357,7 +6448,7 @@ function rCuentas(){
     '<div><label style="display:block;font-size:10.5px;font-weight:700;color:var(--tit);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">RUC del empleador</label>'+
       selRuc()+'</div>'+
     '<div style="flex:1;min-width:240px"><label style="display:block;font-size:10.5px;font-weight:700;color:var(--tit);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Razon social</label>'+
-      '<input value="'+escAttr_(CFG.EMP)+'" onchange="setEmpresa(\'nom\',this.value)" style="width:100%;text-align:left"></div>'+
+      selNom()+'</div>'+
     '<div style="flex:2;min-width:280px"><label style="display:block;font-size:10.5px;font-weight:700;color:var(--tit);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Domicilio fiscal (sale en las boletas)</label>'+
       '<input value="'+escAttr_(CFG.DOM)+'" onchange="setEmpresa(\'dom\',this.value)" style="width:100%;text-align:left"></div>'+
     '<div style="flex-basis:100%;font-size:10.5px;color:var(--ink2)">'+notaRuc()+'</div>'+
@@ -7141,7 +7232,7 @@ async function conectarCarpeta(){
   if(!EST.soporta){alert('Este navegador no permite escribir en carpetas locales.\nUsa Chrome o Edge, o los botones Exportar / Importar JSON.');return;}
   try{
     const h=await window.showDirectoryPicker({id:'planillaRaiz',mode:'readwrite',startIn:'documents'});
-    ROOT=h;await idbSet('root',h);
+    ROOT=h;await idbSet('root',h);rucRegistrar_(String(h.name).trim(),/^\d{11}$/.test(String(h.name).trim())?h:null);
     toast('Carpeta conectada: '+h.name,'ok');
     await sincronizar(true);
     await cargarLogoEmpresa();
@@ -7205,6 +7296,7 @@ function aplicar(d,pendiente){
   P.forEach(p=>{p.dni=saneaDni_(p.dni);});
   M=(d.M&&typeof d.M==='object')?d.M:{};
   Object.keys(M).forEach(k=>{const x=M[k]||{};M[k]={q1:Object.assign(bl(),x.q1||{}),q2:Object.assign(bl(),x.q2||{})};if(x.sem)M[k].sem=x.sem;});
+  if(dniUnicos_())toast('Hay personas sin documento: se les puso uno provisional (SIN-DNI-n). Escribe su DNI real en Personal.');
   EST.huella=pendiente?null:huella();
   EST.huellaBase=huella();
   EST.guardado=pendiente?null:d.guardado;
@@ -7478,6 +7570,7 @@ function recuperarDraft(){
   BLOQ=!!d.bloqueado;
   M=(d.M&&typeof d.M==='object')?d.M:{};
   Object.keys(M).forEach(k=>{const x=M[k]||{};M[k]={q1:Object.assign(bl(),x.q1||{}),q2:Object.assign(bl(),x.q2||{})};if(x.sem)M[k].sem=x.sem;});
+  dniUnicos_();
   EST.huella=null;EST.guardado=null;EST.archivo=null;
   EST.draft=null;R();toast('Borrador recuperado · pendiente de guardar');}
 function descartarDraft(){localStorage.removeItem('planilla_draft_'+periodoStr());EST.draft=null;R();}
@@ -8385,7 +8478,7 @@ async function iniciarPersistencia(){
   EST.draft=leerDraft();
   if(EST.soporta){
     try{const h=await idbGet('root');
-      if(h&&await permiso(h,false)){ROOT=h;
+      if(h&&await permiso(h,false)){ROOT=h;rucRegistrar_(String(h.name).trim(),h);
         const ok=await sincronizar(true);
         await cargarLogoEmpresa();
         await cargarHistorial(6);
