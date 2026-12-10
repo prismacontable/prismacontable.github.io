@@ -3879,17 +3879,22 @@ function lineasAsiento(){
                                    :{cta:ct.ant,anx:x.dni,dh:'H',imp:r2(x.v),g:'ADELANTOS Y PRESTAMOS'}));
   // gratificacion, CTS y liquidacion se pagan con la planilla pero no son gasto
   // del mes: cancelan la provision que ya se registro, por eso van al debe
-  let pg={grati:0,cts:0,liq:0,vac:0};
+  // Pedido del usuario (liquidaciones del mes): vacaciones, gratificacion, CTS y liquidacion
+  // pagadas salian como UNA linea con la suma de todos los trabajadores, y con 2 o 3
+  // liquidados en el mes no se sabia cuanto se le pago a cada uno. Ahora cada trabajador
+  // lleva su propia linea por concepto, con su DNI como anexo (anx), igual que el AFP, los
+  // adelantos y los sueldos. Los totales por cuenta no cambian.
+  const pgW=[];
   pla().forEach(p=>{const mm=mes(p);
     if(mm.q2.obra)return;   // ya va como gasto (arriba)
-    pg.grati=r2(pg.grati+mm.q1.gra+mm.q2.gra+mm.q1.bge+mm.q2.bge);
-    pg.cts=r2(pg.cts+mm.q1.cts+mm.q2.cts);
-    pg.liq=r2(pg.liq+mm.q1.liq+mm.q2.liq);
-    pg.vac=r2(pg.vac+mm.q1.vac+mm.q2.vac+(mm.q1.vv||0)+(mm.q2.vv||0)+mm.q1.vtr+mm.q2.vtr);});
-  if(pg.vac>0)A1.push({cta:ct.pagoVac,dh:'D',imp:pg.vac,g:'VACACIONES PAGADAS'});
-  if(pg.grati>0)A1.push({cta:PLAN.pagos.grati,dh:'D',imp:pg.grati,g:'GRATIFICACION PAGADA'});
-  if(pg.cts>0)A1.push({cta:PLAN.pagos.cts,dh:'D',imp:pg.cts,g:'CTS PAGADA'});
-  if(pg.liq>0)A1.push({cta:PLAN.pagos.liq,dh:'D',imp:pg.liq,g:'LIQUIDACION DE BENEFICIOS'});
+    pgW.push({dni:p.dni,
+      grati:r2(mm.q1.gra+mm.q2.gra+mm.q1.bge+mm.q2.bge),
+      cts:r2(mm.q1.cts+mm.q2.cts),
+      liq:r2(mm.q1.liq+mm.q2.liq),
+      vac:r2(mm.q1.vac+mm.q2.vac+(mm.q1.vv||0)+(mm.q2.vv||0)+mm.q1.vtr+mm.q2.vtr)});});
+  [['vac',ct.pagoVac,'VACACIONES PAGADAS'],['grati',PLAN.pagos.grati,'GRATIFICACION PAGADA'],
+   ['cts',PLAN.pagos.cts,'CTS PAGADA'],['liq',PLAN.pagos.liq,'LIQUIDACION DE BENEFICIOS']].forEach(c=>{
+    pgW.forEach(x=>{if(x[c[0]]>0)A1.push({cta:c[1],anx:x.dni,dh:'D',imp:x[c[0]],g:c[2]});});});
   // Neto negativo en una quincena (ej. un adelanto grande cargado todo en la
   // 1ra) no es un "haber" negativo en la practica: contablemente es al debe,
   // por el valor absoluto -asi el reporte se lee como cualquier otra linea,
