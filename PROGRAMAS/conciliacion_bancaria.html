@@ -260,8 +260,8 @@
   /* ---------- Pestaña 6: trabajo diario ---------- */
   :root{ --dia-in:#2a78d6; --dia-out:#eb6834; }
   :root[data-theme="dark"]{ --dia-in:#3987e5; --dia-out:#d95926; }
-  #tab-dia select, #tab-dia input[type=text]{margin-bottom:0;}
-  #tab-dia .toolbar button, #tab-dia .dia-row button{width:auto; margin-top:0;}
+  #tab-dia select, #tab-dia input[type=text], #tab-rep select, #tab-rep input[type=text]{margin-bottom:0;}
+  #tab-dia .toolbar button, #tab-dia .dia-row button, #tab-rep .toolbar button, #tab-rep .dia-row button{width:auto; margin-top:0;}
   .dia-btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
   .dia-btns button{width:auto; margin:0; flex:1 1 auto;}
   .dia-btns.col button{flex:1 1 100%;}
@@ -656,10 +656,32 @@
   #diaMovTable .dia-tp:disabled{opacity:.5; cursor:not-allowed;}
   /* ---------- v1.7.18: Estado más ancho y avisos de máximo 2 líneas: una fila con un aviso largo (p. ej. «El comprobante VR … no existe en los documentos pendientes…») ya no se estira.
      El texto completo sigue disponible al pasar el mouse sobre el aviso. ---------- */
-  #diaMovTable{min-width:1700px;}
-  #diaMovTable th.c-est, #diaMovTable td.est{width:400px; min-width:400px; max-width:400px;}
-  #diaMovTable td.est .msg{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere;}
   #diaMovTable td.est .sugs{max-height:46px; overflow:hidden;}
+  /* ---------- v1.7.21: las observaciones ya no se escriben en la tabla (ni en rojo): quedan detrás del botón «Obs. (n)» y se leen al hacer clic.
+     Por eso la columna Estado vuelve a ser angosta y las filas no se estiran. ---------- */
+  #diaMovTable{min-width:1560px;}
+  #diaMovTable th.c-est, #diaMovTable td.est{width:300px; min-width:300px; max-width:300px;}
+  #diaMovTable td.est .dia-obs-btn{display:inline-flex; align-items:center; gap:4px; width:auto; margin:0; padding:1px 8px 1px 6px; font-size:11.5px; font-weight:600; line-height:1.5; border-radius:999px; background:transparent; color:var(--muted); border:1px solid var(--border); cursor:pointer;}
+  #diaMovTable td.est .dia-obs-btn:hover:not(:disabled){background:var(--panel3); color:var(--text); border-color:var(--border);}
+  #diaMovTable td.est .dia-obs-btn[aria-expanded="true"]{background:var(--panel3); color:var(--text); border-color:var(--muted);}
+  #diaMovTable td.est .dia-obs-btn .ico{width:12px; height:12px; flex:none;}
+  .dia-obs-pop{position:fixed; z-index:150; width:min(380px, calc(100vw - 24px)); max-height:min(60vh, 420px); overflow:auto; padding:10px 12px 12px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.35);}
+  .dia-obs-pop[hidden]{display:none;}
+  .dia-obs-pop:focus{outline:none;}
+  .dia-obs-pop .dop-h{display:flex; align-items:center; gap:8px; margin:0 0 8px;}
+  .dia-obs-pop .dop-h b{flex:none; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);}
+  .dia-obs-pop .dop-d{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--muted);}
+  .dia-obs-pop .dop-x{flex:none; width:auto; margin:0; padding:0 7px; font-size:14px; line-height:1.4; background:transparent; color:var(--muted); border:0;}
+  .dia-obs-pop .dop-x:hover:not(:disabled){background:var(--panel3); color:var(--text);}
+  .dia-obs-pop .dop-l{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
+  .dia-obs-pop .dop-l li{display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; font-weight:400; overflow-wrap:anywhere;}
+  .dia-obs-pop .dop-l .ico{flex:none; width:15px; height:15px; margin-top:2px; color:var(--muted);}
+  /* resultado de «Generar asiento» en el paso 4 */
+  .dia-asiento-res{margin-top:10px; padding:9px 10px 10px; background:var(--panel2); border:1px solid var(--border); border-radius:8px;}
+  .dia-asiento-res .dar-txt{font-size:12.5px; line-height:1.5; color:var(--text);}
+  .dia-asiento-res .dar-txt b{font-weight:700;}
+  .dia-asiento-res .dar-stale{margin-top:4px; font-size:12px; line-height:1.4; color:var(--muted);}
+  .dia-asiento-res .dia-btns{margin-top:8px;}
 
 /* ---------- v1.7.19: Trabajo diario — título junto a los filtros, procesos plegables y tablas a todo el alto ---------- */
 body.dia-on .modhead:not(.dia-mh){display:none;}
@@ -707,9 +729,19 @@ details.dia-saves > summary{display:block; padding:7px 11px; border:1px solid va
 details.dia-saves > summary:hover{background:var(--panel2);}
 details.dia-saves > div{max-width:none; margin-top:2px;}
 /* barra superior del panel derecho: vistas, moneda/banco/período y limpiar, en un solo bloque */
-#tab-dia .dia-kpis{gap:8px; margin-bottom:10px;}
-#tab-dia .dia-kpi{padding:8px 12px 9px;}
-#tab-dia .dia-topbar{gap:8px 14px; margin-bottom:8px;}
+#tab-dia .dia-kpis, #tab-rep .dia-kpis{gap:8px; margin-bottom:10px;}
+#tab-dia .dia-kpi, #tab-rep .dia-kpi{padding:8px 12px 9px;}
+#tab-dia .dia-topbar, #tab-rep .dia-topbar{gap:8px 14px; margin-bottom:8px;}
+/* ---------- v1.7.22: módulo 7 «Reportes» ---------- */
+#tab-rep .layout{grid-template-columns:minmax(0,1fr); margin-top:6px;}
+#tab-rep .dia-kpis[hidden]{display:none;}
+#tab-dia .dia-kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+/* columna Montos: el importe de cada comprobante cuando un pago cancela varios */
+#diaMovTable th.c-mon, #diaMovTable td.c-mon{width:170px; min-width:170px; max-width:170px;}
+#diaMovTable:not(.no-mon){min-width:1730px;}
+#diaMovTable.no-mon th.c-mon, #diaMovTable.no-mon td.c-mon{display:none;}    /* sin pagos de varios comprobantes, la columna no se muestra */
+#diaMovTable td.c-mon .dia-in.mon{width:100%; font-variant-numeric:tabular-nums;}
+#diaMovTable td.c-mon .dia-in.mon.warn{border-color:var(--warn); background:var(--warn-bg);}
 @media (min-width:861px){ body.dia-on .main{padding-bottom:14px;} }
 /* barra de Movimientos: buscador y filtros más angostos para que todo quepa en una fila */
 #diaV-mov .toolbar .searchbox{flex:1 1 200px; max-width:280px; min-width:170px;}
@@ -1551,7 +1583,7 @@ body.gate-open{overflow:hidden;}
   <div class="dlg-body">
     <h3 id="kbdTitle">Atajos de teclado</h3>
     <dl class="kbd-list">
-      <div><dt><kbd>Alt</kbd> <kbd>1</kbd> … <kbd>6</kbd></dt><dd>Ir a la pestaña 1, 2, 3, 4, 5 o 6</dd></div>
+      <div><dt><kbd>Alt</kbd> <kbd>1</kbd> … <kbd>7</kbd></dt><dd>Ir a la pestaña 1, 2, 3, 4, 5, 6 o 7</dd></div>
       <div><dt><kbd>/</kbd></dt><dd>Buscar en la tabla de la pestaña</dd></div>
       <div><dt><kbd>Ctrl</kbd> <kbd>V</kbd></dt><dd>En una celda de la tabla: pega columnas o bloques copiados de Excel</dd></div>
       <div><dt><kbd>Enter</kbd></dt><dd>En una celda: baja a la fila siguiente (con Mayús sube)</dd></div>
@@ -1580,6 +1612,7 @@ body.gate-open{overflow:hidden;}
     <button type="button" data-tab="tab-tesoreria" id="tabBtn4" role="tab" aria-selected="false" aria-controls="tab-tesoreria" tabindex="-1" title="Cruce con Tesorería (Alt+4)"><span class="tn-num">4</span><span class="tn-text"><span class="tn-title">Cruce con Tesorería</span><span class="tn-hint">Banco contra registros</span></span><span class="tn-count" id="tabCount4"></span></button>
     <button type="button" data-tab="tab-fx" id="tabBtn5" role="tab" aria-selected="false" aria-controls="tab-fx" tabindex="-1" title="Diferencia de cambio (Alt+5)"><span class="tn-num">5</span><span class="tn-text"><span class="tn-title">Diferencia de cambio</span><span class="tn-hint">Ajuste de saldos residuales</span></span><span class="tn-count" id="tabCount5"></span></button>
     <button type="button" data-tab="tab-dia" id="tabBtn6" role="tab" aria-selected="false" aria-controls="tab-dia" tabindex="-1" title="Trabajo diario (Alt+6)"><span class="tn-num">6</span><span class="tn-text"><span class="tn-title">Trabajo diario</span><span class="tn-hint">Descargas del banco del día</span></span><span class="tn-count" id="tabCount6"></span></button>
+    <button type="button" data-tab="tab-rep" id="tabBtn7" role="tab" aria-selected="false" aria-controls="tab-rep" tabindex="-1" title="Reportes (Alt+7)"><span class="tn-num">7</span><span class="tn-text"><span class="tn-title">Reportes</span><span class="tn-hint">Gráficos y flujo de caja</span></span><span class="tn-count" id="tabCount7"></span></button>
   </nav>
   <div class="rail-foot">
     <div id="acctSlotRail">
@@ -2399,6 +2432,7 @@ body.gate-open{overflow:hidden;}
         </div>
         <details class="help flat"><summary>Cómo se guarda</summary><div>Tu trabajo se guarda solo en este navegador (no sube a ningún servidor) y se hacen copias de seguridad. Al terminar el día, ciérralo: lo que identificaste queda con candado y las descargas siguientes no lo tocan.</div></details>
         <div class="dia-btns col">
+          <button id="diaGenBtn" disabled title="Arma el asiento contable de los movimientos del día con la cuenta y el comprobante que anotaste. Después puedes descargar el Excel o revisarlo en la Pestaña 3."><svg class="ico"><use href="#i-ledger"/></svg>Generar asiento</button>
           <button class="green" id="diaCloseBtn" disabled><svg class="ico"><use href="#i-lock"/></svg>Cerrar el día…</button>
           <button class="secondary" id="diaXlsxBtn" disabled><svg class="ico"><use href="#i-download"/></svg>Descargar Excel del día</button>
         </div>
@@ -2415,6 +2449,14 @@ body.gate-open{overflow:hidden;}
             </div>
           </div>
         </details>
+        <div class="dia-asiento-res" id="diaAsientoRes" hidden aria-live="polite">
+          <div class="dar-txt" id="diaAsientoTxt"></div>
+          <div class="dar-stale" id="diaAsientoStale" hidden>Cambiaste algo después de generar: vuelve a generar el asiento para que el Excel lo incluya.</div>
+          <div class="dia-btns">
+            <button class="green sm" id="diaAsientoXlsxBtn"><svg class="ico"><use href="#i-download"/></svg>Descargar Excel de asientos</button>
+            <button class="secondary sm" id="diaAsientoVerBtn">Ver y revisar en Asientos</button>
+          </div>
+        </div>
         <div class="dia-savestat" id="diaSaveStat" aria-live="polite"></div>
         <input type="file" id="diaOpenInput" accept=".json,application/json" style="display:none;">
         <hr class="dia-sep">
@@ -2434,9 +2476,7 @@ body.gate-open{overflow:hidden;}
       <div class="dia-bar2 dia-topbar">
         <button type="button" class="secondary sm" id="diaPanelShowBtn" hidden title="Mostrar los procesos del día: descargas, documentos pendientes, cruce y cierre (Alt+P)"><svg class="ico"><use href="#i-panel-open"/></svg>Procesos</button>
         <div class="dia-seg" role="tablist" aria-label="Vistas del trabajo diario" id="diaViews">
-          <button type="button" data-v="panel" class="on" role="tab">Panel</button>
-          <button type="button" data-v="mov" role="tab">Movimientos<span class="n" id="diaNMov"></span></button>
-          <button type="button" data-v="flujo" role="tab">Flujo de caja</button>
+          <button type="button" data-v="mov" class="on" role="tab">Movimientos<span class="n" id="diaNMov"></span></button>
           <button type="button" data-v="alertas" role="tab">Alertas<span class="n" id="diaNAl"></span></button>
           <button type="button" data-v="descargas" role="tab">Descargas<span class="n" id="diaNDes"></span></button>
           <button type="button" data-v="eecc" role="tab">Contra el estado de cuenta</button>
@@ -2477,7 +2517,7 @@ body.gate-open{overflow:hidden;}
         </div>
         <div class="dia-note" id="diaPanelNote"></div>
         <div class="empty dia-empty" id="diaEmptyPanel">
-          <div class="empty-in"><svg class="empty-ico" viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38" rx="4"/><path d="M18 5v38M29 5v38"/><path d="M7 15h34M7 25h34M7 35h34" opacity=".55"/></svg><b>Aún no hay descargas</b><span>Sube los Excel del banco (o elige la carpeta donde Tesorería los deja) y aquí verás cuánto entró, cuánto salió y en qué.</span></div>
+          <div class="empty-in"><svg class="empty-ico" viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38" rx="4"/><path d="M18 5v38M29 5v38"/><path d="M7 15h34M7 25h34M7 35h34" opacity=".55"/></svg><b>Aún no hay descargas</b><span>Sube los Excel del banco en el módulo 6 (Trabajo diario) y aquí verás cuánto entró, cuánto salió y en qué.</span><button type="button" class="secondary sm" id="repGoDiaBtn" style="margin-top:10px;width:auto;">Ir a Trabajo diario</button></div>
         </div>
       </div>
 
@@ -2542,6 +2582,7 @@ body.gate-open{overflow:hidden;}
               <th class="c-tipo"><span class="th-in"><span class="th-t">Tipo</span><button type="button" class="fx-btn" data-fx="tipo" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar Tipo" title="Filtrar Tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button></span></th>
               <th><span class="th-in"><span class="th-t">N° Doc.</span><button type="button" class="fx-btn" data-fx="nro" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar N° Doc." title="Filtrar N° Doc."><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button></span></th>
               <th><span class="th-in"><span class="th-t">Anexo/RUC</span><button type="button" class="fx-btn" data-fx="anexo" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar Anexo/RUC" title="Filtrar Anexo/RUC"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button></span></th>
+              <th class="c-mon" title="Solo aparece cuando el pago cancela varios comprobantes (los separas con | en N° Doc.): escribe el importe de cada uno, en el mismo orden, separados por | (ej. 9198.22|3281.91|1090.15)"><span class="th-in"><span class="th-t">Montos</span></span></th>
               <th class="c-com" title="Marca si el movimiento tiene comisión bancaria y escribe su importe: se separa del pago y va a Comisiones bancarias"><span class="th-in"><span class="th-t">Comisión</span><button type="button" class="fx-btn" data-fx="com" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar Comisión" title="Filtrar Comisión"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button></span></th>
               <th class="c-est"><span class="th-in"><span class="th-t">Estado</span><button type="button" class="fx-btn" data-fx="est" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar Estado" title="Filtrar Estado"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button></span></th>
               <th></th>
@@ -2572,7 +2613,7 @@ body.gate-open{overflow:hidden;}
           <div class="dia-note" id="diaFlowNote"></div>
           <div class="tablewrap tall">
             <table id="diaFlowTable"><thead id="diaFlowHead"></thead><tbody id="diaFlowBody"></tbody></table>
-            <div class="empty dia-empty" id="diaFlowEmpty">Sube las descargas del banco para armar el flujo de caja.</div>
+            <div class="empty dia-empty" id="diaFlowEmpty">Sube las descargas del banco en el módulo 6 (Trabajo diario) para armar el flujo de caja.</div>
           </div>
         </div>
 
@@ -2581,6 +2622,7 @@ body.gate-open{overflow:hidden;}
             <button class="secondary sm" id="pyTplBtn" title="Baja el Excel con las hojas para llenar: préstamos, compras a crédito, por cobrar, historial de cobros, otros movimientos y parámetros"><svg class="ico"><use href="#i-download"/></svg>Descargar formatos (Excel)</button>
             <button class="sm" id="pyUpBtn" title="Sube el Excel de formatos ya llenado (o el cronograma que te dio el banco)"><svg class="ico"><use href="#i-upload"/></svg>Subir formato lleno</button>
             <button class="secondary sm" id="pyTab2Btn" title="Usa los documentos pendientes ya cargados: cuentas 12 como por cobrar y 42 o 46 como por pagar"><svg class="ico"><use href="#i-undo"/></svg>Traer los pendientes cargados</button>
+            <button class="secondary sm" id="pyDocsUpBtn" title="Sube el reporte de documentos pendientes de tu sistema contable (Excel, CSV o ZIP del SIRE): se convierten en cuentas por cobrar y por pagar"><svg class="ico"><use href="#i-upload"/></svg>Subir pendientes</button>
             <button class="secondary sm" id="pyAddToggle"><svg class="ico"><use href="#i-plus"/></svg>Agregar movimiento</button>
             <span class="sp"></span>
             <button class="secondary sm" id="pyShareBtn" disabled title="Crea un enlace para que otra persona vea esta proyección, solo para leer"><svg class="ico"><use href="#i-link"/></svg>Compartir con un enlace</button>
@@ -2613,7 +2655,7 @@ body.gate-open{overflow:hidden;}
             <ol class="py-steps">
               <li><b><span class="no">1</span>Descarga los formatos</b>Un Excel con una hoja para préstamos, compras a crédito, cuentas por cobrar, historial de cobros y otros movimientos.</li>
               <li><b><span class="no">2</span>Llénalos y súbelos</b>También sirve el cronograma de pagos tal como lo entrega el banco: se reconoce por los títulos de las columnas.</li>
-              <li><b><span class="no">3</span>O trae lo ya cargado</b>Los documentos pendientes (los de la Pestaña 2 o el reporte que subas aquí) se convierten en cuentas por cobrar y por pagar con un clic.</li>
+              <li><b><span class="no">3</span>O trae lo ya cargado</b>Los documentos pendientes (los de la Pestaña 2, los que cargaste en el módulo 6 o un reporte que subas con «Subir pendientes») se convierten en cuentas por cobrar y por pagar con un clic.</li>
             </ol>
             <div class="dropzone" id="pyDropzone" tabindex="0" role="button" aria-label="Subir el formato lleno">Arrastra aquí el Excel lleno<br>o haz clic para seleccionarlo</div>
           </div>
@@ -2820,11 +2862,36 @@ body.gate-open{overflow:hidden;}
     </div>
     <div class="modhead dia-mh">
       <h1>Trabajo diario</h1>
-      <p>Junta las descargas del banco de cada día sin duplicar, controla el ITF y los saldos, clasifica los movimientos y arma el flujo de caja.</p>
+      <p>Junta las descargas del banco de cada día sin duplicar, controla el ITF y los saldos, clasifica los movimientos y concilia cada comprobante.</p>
     </div>
   </div>
 </div>
 <!-- /tab-dia -->
+
+<div id="tab-rep" class="tabpanel">
+  <div class="layout rep-layout">
+    <div class="panel" id="repPanel">
+      <div class="dia-kpis-wrap"><div class="dia-kpis" id="repKpis"></div></div>
+      <div class="dia-bar2 dia-topbar">
+        <div class="dia-seg" role="tablist" aria-label="Reportes" id="repViews">
+          <button type="button" data-v="panel" class="on" role="tab">Panel</button>
+          <button type="button" data-v="flujo" role="tab">Flujo de caja</button>
+        </div>
+        <div class="dia-scope" id="repScopeBar">
+          <div class="dia-seg" id="repMonSeg" role="group" aria-label="Moneda">
+            <button type="button" data-m="PEN" class="on">Soles</button>
+            <button type="button" data-m="USD">Dólares</button>
+          </div>
+          <select id="repBancoSel" class="dia-sel" aria-label="Banco"><option value="all">Todos los bancos</option></select>
+          <select id="repPeriodoSel" class="dia-sel" aria-label="Período"><option value="all">Todo el período</option></select>
+          <button class="secondary sm" id="repSaldosBtn" title="Saldo con el que empezó cada cuenta: el programa lo arrastra de un período al siguiente">Saldos iniciales…</button>
+        </div>
+      </div>
+      <div id="repHost"></div>
+    </div>
+  </div>
+</div>
+<!-- /tab-rep -->
 </div>
 </div>
 <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -2968,7 +3035,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.20';
+const EC_CLIENT_VERSION = '1.7.22';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -3367,7 +3434,8 @@ const EC = (() => {
 
   function cancelAll(){ cancelled = true; active.forEach(c => { try{ c.abort(); }catch(e){} }); }
   function resetCancel(){ cancelled = false; }
-  return { call, boot, state: st, logout, apiUrl, deviceId, currentRuc, hasSession: () => !!pass, rucAllowed, modOk: n => !st.mod || st.mod.indexOf(n) >= 0, cancelAll, resetCancel, isCancelled: () => cancelled };
+  /* el módulo 7 (Reportes) se abre con el permiso del 6: no hace falta tocar los usuarios */
+  return { call, boot, state: st, logout, apiUrl, deviceId, currentRuc, hasSession: () => !!pass, rucAllowed, modOk: n => !st.mod || st.mod.indexOf(n) >= 0 || (n === 7 && st.mod.indexOf(6) >= 0), cancelAll, resetCancel, isCancelled: () => cancelled };
 })();
 
 /* ---------------- avisos (toasts), con acción opcional ---------------- */
@@ -3706,15 +3774,16 @@ async function sugerirCruceDocs(modo){
 }
 
 /* ---------------- Pestaña 3: formato CONCAR ---------------- */
-async function cgGenerar(){
-  if(!cgMovements.length){ cgSourceStatus.textContent = 'Primero carga movimientos (Pestaña 1, Pestaña 2 o un Excel).'; return; }
+async function cgGenerar(docsOver, btnOver){
+  if(!cgMovements.length){ cgSourceStatus.textContent = 'Primero carga movimientos (Pestaña 1, Pestaña 2 o un Excel).'; return false; }
   try{
-    const d = await EC.call('concarGenerate', { cfg: cfgPayload(), docs: pendingDocs, movements: cgMovements }, { heavy: true, label: 'Generando los asientos…', btn: cgGenerarBtn });
+    const d = await EC.call('concarGenerate', { cfg: cfgPayload(), docs: Array.isArray(docsOver) ? docsOver : pendingDocs, movements: cgMovements }, { heavy: true, label: 'Generando los asientos…', btn: btnOver || cgGenerarBtn });
     cgRows = d.rows || [];
     cgFilter = 'all';
     renderCgTable(d.flaggedCount || 0);
     { const pv = document.getElementById('cgPrev'); if(pv) pv.open = false; }
-  }catch(e){ ecFail(e); }
+    return true;
+  }catch(e){ ecFail(e); return false; }
 }
 
 /* Avisos de un asiento editado a mano (cuenta con pocos dígitos, anexo raro, etc.): se piden al servidor
@@ -3895,7 +3964,8 @@ const Shell = (function(){
     'tab-concar': { title: 'Asientos contables', sub: 'Arma los asientos de bancos, revísalos y exporta el archivo listo para importar en tu sistema contable.' },
     'tab-tesoreria': { title: 'Cruce con Tesorería', sub: 'Compara lo que muestra el banco con los registros de Tesorería y deja a la vista lo que no coincide.' },
     'tab-fx': { title: 'Diferencia de cambio', sub: 'Sube los documentos pendientes, marca los que quieres cancelar y descarga el asiento de ajuste para tu sistema contable.' },
-    'tab-dia': { title: 'Trabajo diario', sub: 'Junta las descargas del banco de cada día sin duplicar, controla el ITF y los saldos, clasifica los movimientos y arma el flujo de caja.' }
+    'tab-dia': { title: 'Trabajo diario', sub: 'Junta las descargas del banco de cada día sin duplicar, controla el ITF y los saldos, clasifica los movimientos y concilia cada comprobante.' },
+    'tab-rep': { title: 'Reportes', sub: 'Gráficos de entradas y salidas y flujo de caja (lo que ocurrió y la proyección), armados con lo que trabajaste en el módulo 6.' }
   };
   const state = { processing: false };
 
@@ -3917,7 +3987,8 @@ const Shell = (function(){
     if(s) s.textContent = m.sub;
     document.title = m.title + ' · Entre Cifras';
     document.body.classList.toggle('dia-on', act === 'tab-dia');
-    if(act === 'tab-dia' && typeof diaFitTablesSoon === 'function') diaFitTablesSoon();
+    if((act === 'tab-dia' || act === 'tab-rep') && typeof diaFitTablesSoon === 'function') diaFitTablesSoon();
+    try{ if(typeof diaOnTab === 'function') diaOnTab(act); }catch(e){}
     lsSet(KEY.tab, act);
     syncLayoutFlags();
   }
@@ -4024,7 +4095,7 @@ const Shell = (function(){
       const dlg = $('kbdDlg');
       if(dlg && dlg.open) return;
       if(e.altKey && !e.ctrlKey && !e.metaKey){
-        const m = /^Digit([1-6])$/.exec(e.code || '');
+        const m = /^Digit([1-7])$/.exec(e.code || '');
         if(m){ e.preventDefault(); goTab(+m[1] - 1, false); return; }
         if(e.code === 'KeyB'){ e.preventDefault(); toggleRail(); return; }
         if(e.code === 'KeyP'){ e.preventDefault(); toggleSrc(); return; }
@@ -5268,7 +5339,8 @@ function updateTabBadges(){
     ['tab-concar', 'tabCount3', cgRows.length],
     ['tab-tesoreria', 'tabCount4', tesResults.length],
     ['tab-fx', 'tabCount5', fxRows.length],
-    ['tab-dia', 'tabCount6', diaMerged ? diaMerged.movs.filter(m => !m.omitido).length : 0]
+    ['tab-dia', 'tabCount6', diaMerged ? diaMerged.movs.filter(m => !m.omitido).length : 0],
+    ['tab-rep', 'tabCount7', diaMerged ? diaMerged.movs.filter(m => !m.omitido).length : 0]
   ];
   defs.forEach(d => {
     const cnt = document.getElementById(d[1]);
@@ -7366,7 +7438,8 @@ let diaDocsSrc = '';        // '' | 'tab2' | 'own'
 let diaDocsOwn = [];
 let diaDocsName = '';
 let diaCompare = null;
-let diaView = 'panel';      // panel | mov | flujo | alertas | descargas | eecc
+let diaView = 'mov';        // vista que se muestra ahora (la del módulo que está abierto): mov | alertas | descargas | eecc (módulo 6) · panel | flujo (módulo 7)
+let diaView6 = 'mov', diaViewRep = 'panel';   // la última vista de cada módulo
 let diaMon = 'PEN';
 let diaBanco = 'all';
 let diaPeriodo = 'all';
@@ -7403,6 +7476,9 @@ const DIA_REVISAR = {
   'tarde': 'Llegó en una descarga posterior al cierre del día: es nuevo, no estaba cuando cerraste.'
 };
 const dEl = id => document.getElementById(id);
+let diaObsOpenId = null;      // movimiento cuyas observaciones están abiertas
+let diaGenLastCg = '';        // lo último que «Generar asiento» dejó en la Pestaña 3 (para saber si sigue siendo suyo)
+let diaGenBusy = false;
 const diaNum = n => { const x = Number(n); return isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; };
 const diaSym = mon => mon === 'USD' ? 'US$' : 'S/';
 const diaMoney = (n, mon) => (n < 0 ? '-' : '') + diaSym(mon) + ' ' + diaNum(Math.abs(n));
@@ -7424,7 +7500,11 @@ function diaCats(){ return FLOW_CATS; }
 function diaCatT(k){ const c = diaCats().find(x => x.k === k); return c ? c.t : (k || ''); }
 function diaDocs(){ return diaDocsSrc === 'tab2' ? pendingDocs : (diaDocsSrc === 'own' ? diaDocsOwn : []); }
 const diaLeanDoc = d => ({ cuenta: d.cuenta, tipo: d.tipo, nrodoc: d.nrodoc, moneda: d.moneda, saldoUsd: d.saldoUsd, saldoPen: d.saldoPen, anexo: d.anexo, fecha: d.fecha, venc: d.venc, nombre: d.nombre, fuente: d.fuente });
-function diaInvalidate(){ diaEffCache = null; diaLockCache = null; }
+function diaInvalidate(){
+  diaEffCache = null; diaLockCache = null;
+  const st = document.getElementById('diaAsientoStale'), bx = document.getElementById('diaAsientoRes');
+  if(st && bx && !bx.hidden && dEl('diaAsientoXlsxBtn') && !dEl('diaAsientoXlsxBtn').hidden) st.hidden = false;
+}
 function diaHasData(){ return !!(diaFiles.length || diaManual.length || proy.items.length); }
 
 /* ---------------- movimientos con lo que el usuario cambió ---------------- */
@@ -7450,7 +7530,7 @@ function diaEff(){
     const cat = ed.cat || ((cta || nro) && v && v.cat) || m.cat;
     const cerrado = L.locked.has(m.id);
     const tarde = !cerrado && !omit && L.max > 0 && !L.known.has(m.id) && diaKey(m.fecha) <= L.max;
-    out.push(Object.assign({}, m, { _i: i, omit, cta, tipo: ed.tipo || '', nro, anexo: ed.anexo || '', nota: ed.nota || '', com: ed.com === '1', comMonto: (ed.com === '1' && m.monto < 0) ? diaComFeeOf(ed.comm, m.monto) : 0, auto: ed.auto || '', catEff: cat, catUser: !!ed.cat, val: v, cerrado, tarde,
+    out.push(Object.assign({}, m, { _i: i, omit, cta, tipo: ed.tipo || '', nro, anexo: ed.anexo || '', montos: ed.montos || '', nota: ed.nota || '', com: ed.com === '1', comMonto: (ed.com === '1' && m.monto < 0) ? diaComFeeOf(ed.comm, m.monto) : 0, auto: ed.auto || '', catEff: cat, catUser: !!ed.cat, val: v, cerrado, tarde,
       revisar: tarde ? (m.revisar || []).concat('tarde') : m.revisar, flag: flagged.has(m.id) || tarde }));
   });
   diaEffCache = out;
@@ -9120,8 +9200,50 @@ const DIA_HINT = {
   cta: 'Con varias cuentas, sepáralas con | (ej. 421201|424101)',
   tipo: 'Con varios comprobantes, sepáralos con | (ej. FT|RH)',
   nro: 'Con varios comprobantes, sepáralos con | (ej. F001-10|F001-11)',
-  anexo: 'Con varios anexos o RUC, sepáralos con | (ej. 20123456789|10456789012)'
+  anexo: 'Con varios anexos o RUC, sepáralos con | (ej. 20123456789|10456789012)',
+  montos: 'Importe de cada comprobante, en el mismo orden que el N° Doc., separados por | (ej. 9198.22|3281.91|1090.15). Deben sumar el movimiento.'
 };
+/* ---------- Montos: cuando un pago cancela varios comprobantes, el importe de cada uno ---------- */
+function diaMontosN(m){
+  const c = v => String(v == null ? '' : v).split('|').map(x => x.trim()).filter(Boolean).length;
+  return Math.max(c(m.tipo), c(m.nro), c(m.anexo), c(m.cta), 1);
+}
+/* '' = bien o sin montos · 'formato' · 'cantidad' · 'suma' (con los datos para el mensaje) */
+function diaMontosCheck(m){
+  if(diaMontosN(m) < 2 || !String(m.montos || '').trim()) return null;
+  const q = { docTipo: m.tipo, docNroDoc: m.nro, docAnexo: m.anexo, cuentaContable: m.cta, docMontos: m.montos };
+  const tot = Math.abs(Number(m.monto)) || 0;
+  let ck = ecImportesCheck_(q, tot);
+  if(ck.est === 'suma' && m.comMonto > 0){ const c2 = ecImportesCheck_(q, Math.round((tot - m.comMonto) * 100) / 100); if(!c2.est) ck = c2; }   // con comisión separada, los comprobantes suman lo que queda
+  return ck;
+}
+function diaMontosMsg(m, ck){
+  if(!ck || !ck.est) return '';
+  if(ck.est === 'formato') return 'Hay un importe vacío o con texto en «Montos»: escribe solo números separados por | (ej. 9198.22|3281.91).';
+  if(ck.est === 'cantidad') return `Hay ${ck.n} importe${ck.n === 1 ? '' : 's'} en «Montos» y ${ck.docs} comprobantes: debe haber un importe por cada comprobante, en el mismo orden.`;
+  return `Los importes de «Montos» suman ${diaNum(ck.suma)} y el movimiento es de ${diaNum(ck.total)}${m.comMonto > 0 ? ' (o ' + diaNum(ck.total - m.comMonto) + ' sin la comisión)' : ''}: deben coincidir.`;
+}
+function diaMontosCell(m, id){
+  const n2 = diaMontosN(m) >= 2, sig = (n2 ? 1 : 0) + '' + (m.cerrado ? 1 : 0);
+  if(!n2) return `<td class="c-mon" data-sig="${sig}"></td>`;
+  const ck = diaMontosCheck(m), msg = diaMontosMsg(m, ck);
+  return `<td class="c-mon" data-sig="${sig}"><input type="text" class="dia-in mon${msg ? ' warn' : ''}" data-id="${id}" data-f="montos" value="${escapeHtml(m.montos)}" placeholder="9198.22|3281.91" aria-label="Importe de cada comprobante" autocomplete="off" title="${escapeHtml(msg || DIA_HINT.montos)}"${m.cerrado ? ' disabled' : ''}></td>`;
+}
+/* La columna «Montos» solo se muestra si hay algún movimiento que cancela varios comprobantes. */
+function diaMontosColSync(){
+  const t = document.getElementById('diaMovTable'); if(!t) return;
+  const any = diaEff().some(m => !m.omit && diaMontosN(m) >= 2);
+  t.classList.toggle('no-mon', !any);
+}
+function diaMontosSync(tr, m){
+  const td = tr && tr.querySelector('td.c-mon'); if(!td) return;
+  const n2 = diaMontosN(m) >= 2, sig = (n2 ? 1 : 0) + '' + (m.cerrado ? 1 : 0);
+  if(td.dataset.sig !== sig){ const t = document.createElement('tbody'); t.innerHTML = '<tr>' + diaMontosCell(m, escapeHtml(m.id)) + '</tr>'; td.replaceWith(t.firstChild.firstChild); return; }
+  const inp = td.querySelector('input.mon'); if(!inp) return;
+  const msg = diaMontosMsg(m, diaMontosCheck(m));
+  inp.classList.toggle('warn', !!msg); inp.title = msg || DIA_HINT.montos;
+  if(document.activeElement !== inp && inp.value !== (m.montos || '')) inp.value = m.montos || '';
+}
 function diaTipoTitle(m){
   const cs = docSplit(m.cta), r = cs.length === 1 ? docTiposDe(cs[0]) : null;
   const e = diaTipoErr(m);
@@ -10119,44 +10241,57 @@ function diaReviewCounts(){
   return { alertas: alertas.length, sinclas, obs, tipos, bad, n: new Set(eff.filter(m => m.flag || diaTipoErr(m) || (m.val && (m.val.nivel === 'warn' || m.val.nivel === 'bad'))).map(m => m.id)).size };
 }
 function renderDiaKpis(){
-  const box = dEl('diaKpis');
-  if(!diaMerged || (diaView === 'flujo' && proyFlowMode === 'proy')){ box.innerHTML = ''; box.hidden = true; return; }
-  box.hidden = false;
+  const box = dEl('diaKpis'), rbox = dEl('repKpis');
+  if(!diaMerged){ box.innerHTML = ''; box.hidden = true; if(rbox){ rbox.innerHTML = ''; rbox.hidden = true; } return; }
   const a = diaAgg(diaScope());
   const neto = (a.totIn - a.totOut) / 100;
   const sb = diaSaldoBancos();
   const rc = diaReviewCounts();
   const nIn = diaScope().filter(m => m.catEff !== 'propias' && m.monto > 0).length, nOut = a.n - nIn;
   const propias = (a.pIn || a.pOut) ? `Traspasos propios aparte: +${diaNum(a.pIn / 100)} / −${diaNum(a.pOut / 100)}` : '';
+  const kBanco = `<div class="dia-kpi"><span class="l">Saldo según el banco</span><span class="v">${sb.files.length ? diaMoney(sb.total, diaMon) : '—'}</span><span class="s">${sb.files.length ? escapeHtml(sb.files.map(f => f.banco + ' · ' + (f.turno ? f.turno + ' ' : '') + diaDM(f.fecha)).join(' + ')) : 'las descargas no traen saldo'}</span></div>`;
+  // módulo 6 (conciliar): solo lo que sirve para conciliar, sin los totales de reporte
+  box.hidden = false;
   box.innerHTML = `
-    <div class="dia-kpi k-in"><span class="l">Entradas</span><span class="v">${diaMoney(a.totIn / 100, diaMon)}</span><span class="s">${nIn} movimiento${nIn === 1 ? '' : 's'}</span></div>
-    <div class="dia-kpi k-out"><span class="l">Salidas</span><span class="v">${diaMoney(a.totOut / 100, diaMon)}</span><span class="s">${nOut} movimiento${nOut === 1 ? '' : 's'}</span></div>
-    <div class="dia-kpi"><span class="l">Neto del período</span><span class="v">${diaMoney(neto, diaMon)}</span><span class="s">${escapeHtml(propias || 'Entradas menos salidas')}</span></div>
-    <div class="dia-kpi"><span class="l">Saldo según el banco</span><span class="v">${sb.files.length ? diaMoney(sb.total, diaMon) : '—'}</span><span class="s">${sb.files.length ? escapeHtml(sb.files.map(f => f.banco + ' · ' + (f.turno ? f.turno + ' ' : '') + diaDM(f.fecha)).join(' + ')) : 'las descargas no traen saldo'}</span></div>
+    ${kBanco}
     ${diaKpiSaldoHtml(sb)}
     <button type="button" class="dia-kpi clickable ${rc.bad ? 'k-bad' : (rc.n || rc.sinclas ? 'k-warn' : 'k-ok')}" id="diaKpiRev" title="${rc.n || rc.sinclas || rc.alertas ? 'Ver lo que hay que revisar' : 'Todo cuadra'}"><span class="l">Por revisar</span><span class="v">${rc.n + rc.sinclas}</span><span class="s">${rc.alertas} alerta${rc.alertas === 1 ? '' : 's'} · ${rc.sinclas} por clasificar · ${rc.obs} comprobante${rc.obs === 1 ? '' : 's'}</span></button>`;
   box.querySelectorAll('.dia-kpi .v').forEach(v => { v.title = v.textContent; });
+  // módulo 7 (reportes): entradas, salidas y neto; la proyección tiene sus propios totales
+  if(rbox){
+    if(diaViewRep === 'flujo' && proyFlowMode === 'proy'){ rbox.innerHTML = ''; rbox.hidden = true; return; }
+    rbox.hidden = false;
+    rbox.innerHTML = `
+      <div class="dia-kpi k-in"><span class="l">Entradas</span><span class="v">${diaMoney(a.totIn / 100, diaMon)}</span><span class="s">${nIn} movimiento${nIn === 1 ? '' : 's'}</span></div>
+      <div class="dia-kpi k-out"><span class="l">Salidas</span><span class="v">${diaMoney(a.totOut / 100, diaMon)}</span><span class="s">${nOut} movimiento${nOut === 1 ? '' : 's'}</span></div>
+      <div class="dia-kpi"><span class="l">Neto del período</span><span class="v">${diaMoney(neto, diaMon)}</span><span class="s">${escapeHtml(propias || 'Entradas menos salidas')}</span></div>
+      ${kBanco}`;
+    rbox.querySelectorAll('.dia-kpi .v').forEach(v => { v.title = v.textContent; });
+  }
 }
 function renderDiaScope(){
   const has = !!diaMerged;
-  const py = diaView === 'flujo' && proyFlowMode === 'proy';
-  dEl('diaScopeBar').hidden = !(has || py);
-  if(!(has || py)) return;
   const act = has ? diaEff().filter(m => !m.omit) : [];
-  document.querySelectorAll('#diaMonSeg button').forEach(b => {
-    b.classList.toggle('on', b.dataset.m === diaMon);
-    const n = act.filter(m => m.moneda === b.dataset.m).length;
-    b.disabled = !py && n === 0 && b.dataset.m !== diaMon;
-    b.title = py ? 'La proyección se hace en una moneda a la vez' : (n ? `${n} movimientos` : 'Sin movimientos en esta moneda');
-  });
-  dEl('diaPeriodoSel').hidden = py;
-  dEl('diaSaldosBtn').hidden = py;
-  if(py){ dEl('diaBancoSel').hidden = true; return; }
   const bancos = Array.from(new Set(act.map(m => m.banco))).sort();
-  diaFillSelect(dEl('diaBancoSel'), [['all', 'Todos los bancos']].concat(bancos.map(b => [b, b])), diaBanco);
-  dEl('diaBancoSel').hidden = bancos.length < 2;
-  diaFillSelect(dEl('diaPeriodoSel'), diaPeriodOptions(), diaPeriodo);
-  if(!diaPeriodOptions().some(o => o[0] === diaPeriodo)) diaPeriodo = 'all';
+  [['dia', false], ['rep', true]].forEach(([p, isRep]) => {
+    const py = isRep && diaViewRep === 'flujo' && proyFlowMode === 'proy';     // la proyección se hace en una moneda a la vez
+    const bar = dEl(p + 'ScopeBar'); if(!bar) return;
+    bar.hidden = !(has || py);
+    if(!(has || py)) return;
+    document.querySelectorAll('#' + p + 'MonSeg button').forEach(b => {
+      b.classList.toggle('on', b.dataset.m === diaMon);
+      const n = act.filter(m => m.moneda === b.dataset.m).length;
+      b.disabled = !py && n === 0 && b.dataset.m !== diaMon;
+      b.title = py ? 'La proyección se hace en una moneda a la vez' : (n ? `${n} movimientos` : 'Sin movimientos en esta moneda');
+    });
+    dEl(p + 'PeriodoSel').hidden = py;
+    dEl(p + 'SaldosBtn').hidden = py;
+    if(py){ dEl(p + 'BancoSel').hidden = true; return; }
+    diaFillSelect(dEl(p + 'BancoSel'), [['all', 'Todos los bancos']].concat(bancos.map(b => [b, b])), diaBanco);
+    dEl(p + 'BancoSel').hidden = bancos.length < 2;
+    diaFillSelect(dEl(p + 'PeriodoSel'), diaPeriodOptions(), diaPeriodo);
+  });
+  if(has && !diaPeriodOptions().some(o => o[0] === diaPeriodo)) diaPeriodo = 'all';
 }
 function renderDiaFiles(){
   const box = dEl('diaFileCards');
@@ -10217,7 +10352,7 @@ function renderDiaLeft(){
   const hasMerged = !!diaMerged;
   dEl('diaCrossBtn').disabled = !(hasMerged && docs.length);
   dEl('diaAcceptBtn').disabled = !eff.some(m => m.auto === 'Exacto');
-  ['diaXlsxBtn', 'diaToTab2Btn', 'diaToTab3Btn'].forEach(id => { dEl(id).disabled = !hasMerged; });
+  ['diaXlsxBtn', 'diaToTab2Btn', 'diaToTab3Btn', 'diaGenBtn'].forEach(id => { dEl(id).disabled = !hasMerged; });
   dEl('diaSaveBtn').disabled = !(hasMerged || proy.items.length > 0);
   dEl('diaCloseBtn').disabled = !hasMerged;
   const a = eff.filter(m => m.auto);
@@ -10245,10 +10380,9 @@ function diaFitTablesSoon(){
 }
 /* La tabla de Movimientos y la del Flujo de caja ocupan lo que queda de pantalla debajo de los filtros: así se ven más filas sin bajar la página. */
 function diaFitTables(){
-  const pr = document.querySelector('#tab-dia .layout > .panel:nth-child(2)');
-  if(!pr || !pr.offsetParent) return;
   document.querySelectorAll('#diaV-mov .tablewrap, #diaFlowReal .tablewrap, #diaFlowProy .tablewrap.tall').forEach(w => {
     if(!w.offsetParent) return;
+    const pr = w.closest('.panel'); if(!pr) return;
     const wr = w.getBoundingClientRect();
     const top0 = wr.top + (window.pageYOffset || 0);          // dónde queda la tabla con la página arriba del todo
     const mainPad = parseFloat(getComputedStyle(pr.closest('.main') || document.body).paddingBottom) || 0;
@@ -10272,7 +10406,7 @@ function renderTab6(){
   dEl('diaNAl').classList.toggle('bad', !!rc.alertas && rc.bad);
   dEl('diaNDes').textContent = diaFiles.length ? String(diaFiles.length) : '';
   renderProyBadge();
-  document.querySelectorAll('#diaViews button').forEach(b => { b.classList.toggle('on', b.dataset.v === diaView); b.setAttribute('aria-selected', b.dataset.v === diaView ? 'true' : 'false'); });
+  document.querySelectorAll('#diaViews button, #repViews button').forEach(b => { const on = b.dataset.v === (diaIsRepView(b.dataset.v) ? diaViewRep : diaView6); b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   document.querySelectorAll('.dia-view').forEach(v => { v.hidden = v.id !== 'diaV-' + diaView; });
   if(diaView === 'panel') renderDiaPanel();
   else if(diaView === 'mov') renderDiaMov();
@@ -10430,7 +10564,7 @@ function diaFiltered(skip){
   }).sort((a, b) => (diaKey(b.fecha) - diaKey(a.fecha)) || (a._i - b._i));
 }
 function diaEstadoHtml(m){
-  const pills = [], msgs = [];
+  const pills = [];
   if(m.cerrado) pills.push(`<span class="badge pill-noaplica" title="Este movimiento está en un día cerrado: no se puede cambiar ni borrar. Para corregirlo, reabre el cierre.">🔒 Cerrado</span>`);
   if(m.tarde) pills.push(`<span class="badge pill-sugerencia" title="Llegó en una descarga posterior al cierre del día: es nuevo. Identifícalo y vuelve a cerrar el día.">Nuevo tras el cierre</span>`);
   if(m.omit){
@@ -10455,14 +10589,90 @@ function diaEstadoHtml(m){
   const v = m.val;
   if(v && v.msgs && v.msgs.length){
     const lvl = v.nivel || 'ok';
-    pills.push(`<span class="badge ${lvl === 'bad' ? 'pill-bad' : (lvl === 'warn' ? 'pill-sugerencia' : 'pill-exacto')}">${lvl === 'bad' ? 'Comprobante ✗' : (lvl === 'warn' ? 'Revisar comprobante' : 'Comprobante ✓')}</span>`);
-    v.msgs.filter(x => x.n === 'bad' || x.n === 'warn' || x.n === 'info').slice(0, 3).forEach(x => msgs.push(`<span class="msg ${x.n}" title="${escapeHtml(x.t)}">${escapeHtml(x.t)}</span>`));
-    if(!msgs.length) v.msgs.slice(0, 1).forEach(x => msgs.push(`<span class="msg" title="${escapeHtml(x.t)}">${escapeHtml(x.t)}</span>`));
+    const okTxt = diaObsServer(m).length ? '' : ((v.msgs[0] && v.msgs[0].t) || '');
+    pills.push(`<span class="badge ${lvl === 'bad' ? 'pill-bad' : (lvl === 'warn' ? 'pill-sugerencia' : 'pill-exacto')}"${okTxt ? ` title="${escapeHtml(okTxt)}"` : ''}>${lvl === 'bad' ? 'Comprobante ✗' : (lvl === 'warn' ? 'Revisar comprobante' : 'Comprobante ✓')}</span>`);
   }
+  { const obs = diaObsItems(m);
+    if(obs.length) pills.push(`<button type="button" class="dia-obs-btn" data-obs aria-haspopup="dialog" aria-expanded="false" title="Ver las observaciones de este movimiento"><svg class="ico"><use href="#i-info"/></svg>Obs. (${obs.length})</button>`); }
   let sugs = '';
   if(v && v.sug && v.sug.length && !m.cerrado) sugs = `<span class="sugs">${v.sug.map((s, i) => `<button type="button" class="secondary" data-sug="${i}" title="${escapeHtml((s.nombre || '') + ' · saldo ' + diaNum(s.saldo) + ' · ' + (s.why || ''))}">¿${escapeHtml((s.tipo ? s.tipo + ' ' : '') + s.nro)}?</button>`).join('')}</span>`;
   if(m.cta && !m.nro && !m.auto && (!v || !v.msgs || !v.msgs.length)) {}
-  return (pills.length ? `<span class="pill-row">${pills.join('')}</span>` : '') + msgs.join('') + sugs;
+  return (pills.length ? `<span class="pill-row">${pills.join('')}</span>` : '') + sugs;
+}
+/* Observaciones de un movimiento (lo que antes se escribía dentro de la celda Estado). Solo avisos reales: lo que está «bien» no cuenta. */
+function diaObsServer(m){
+  const v = m && m.val;
+  if(!v || !v.msgs || !v.msgs.length) return [];
+  return v.msgs.filter(x => x && (x.n === 'bad' || x.n === 'warn' || x.n === 'info') && x.t).slice(0, 8).map(x => ({ n: x.n, t: String(x.t) }));
+}
+function diaObsItems(m){
+  const it = diaObsServer(m), mm = diaMontosMsg(m, diaMontosCheck(m));
+  if(mm) it.push({ n: 'warn', t: mm });
+  return it;
+}
+/* Ventanita con las observaciones: un solo elemento flotante, en colores neutros, que se abre con el botón «Obs.» de la fila. */
+function diaObsPopEl(){
+  let p = document.getElementById('diaObsPop');
+  if(!p){
+    p = document.createElement('div');
+    p.id = 'diaObsPop'; p.className = 'dia-obs-pop'; p.hidden = true; p.tabIndex = -1;
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Observaciones del movimiento');
+    p.addEventListener('click', e => { if(e.target.closest('.dop-x')) diaObsClose(true); });
+    document.body.appendChild(p);
+  }
+  return p;
+}
+function diaObsBtnOf(id){
+  const tr = Array.from(document.querySelectorAll('#diaMovBody tr[data-id]')).find(t => t.dataset.id === id);
+  return tr ? tr.querySelector('button[data-obs]') : null;
+}
+function diaObsFill(m){
+  const p = diaObsPopEl();
+  const items = diaObsItems(m);
+  p.innerHTML = `<div class="dop-h"><b>Observaciones</b><span class="dop-d" title="${escapeHtml(m.descripcion)}">${escapeHtml(m.descripcion)}</span><button type="button" class="dop-x" aria-label="Cerrar">✕</button></div>`
+    + `<ul class="dop-l">${items.map(x => `<li><svg class="ico"><use href="#${x.n === 'info' ? 'i-info' : 'i-warn'}"/></svg><span>${escapeHtml(x.t)}</span></li>`).join('')}</ul>`;
+}
+function diaObsPlace(btn){
+  const p = diaObsPopEl();
+  p.style.visibility = 'hidden'; p.hidden = false;
+  const r = btn.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  let left = Math.min(Math.max(12, r.left), Math.max(12, vw - pw - 12));
+  let top = r.bottom + 6;
+  if(top + ph > vh - 12 && r.top - 6 - ph >= 12) top = r.top - 6 - ph;
+  top = Math.max(12, Math.min(top, vh - ph - 12));
+  p.style.left = left + 'px'; p.style.top = top + 'px'; p.style.visibility = '';
+}
+function diaObsClose(focusBack){
+  const id = diaObsOpenId; diaObsOpenId = null;
+  const p = document.getElementById('diaObsPop'); if(p) p.hidden = true;
+  document.querySelectorAll('#diaMovBody button[data-obs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if(focusBack && id){ const b = diaObsBtnOf(id); if(b) b.focus(); }
+}
+function diaObsOpen(id, btn){
+  const m = diaEff().find(x => x.id === id);
+  if(!m || !diaObsItems(m).length){ diaObsClose(false); return; }
+  document.querySelectorAll('#diaMovBody button[data-obs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  diaObsOpenId = id;
+  diaObsFill(m);
+  btn.setAttribute('aria-expanded', 'true');
+  diaObsPlace(btn);
+  diaObsPopEl().focus({ preventScroll: true });
+}
+function diaObsToggle(id, btn){
+  if(diaObsOpenId === id){ diaObsClose(true); return; }
+  diaObsOpen(id, btn);
+}
+/* Tras volver a dibujar la tabla o la celda: si la ventanita estaba abierta, se vuelve a anclar al botón (o se cierra si ya no hay). */
+function diaObsRefresh(){
+  if(!diaObsOpenId) return;
+  const id = diaObsOpenId, btn = diaObsBtnOf(id), m = diaEff().find(x => x.id === id);
+  if(!btn || !m || btn.offsetParent === null || !diaObsItems(m).length){ diaObsClose(false); return; }
+  const wrap = btn.closest('table') && btn.closest('table').parentElement;
+  if(wrap){   // el botón salió de la zona visible de la tabla (se desplazó): ya no hay a qué anclarla
+    const r = btn.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    if(r.bottom < w.top + 32 || r.top > w.bottom || r.right < w.left || r.left > w.right){ diaObsClose(false); return; }
+  }
+  diaObsFill(m); btn.setAttribute('aria-expanded', 'true'); diaObsPlace(btn);
 }
 function diaRowHtml(m){
   const cls = ['', m.omit ? 'dia-omit' : '', m.flag ? 'dia-flag' : '', m.cerrado ? 'dia-lock' : '', diaSel.has(m.id) ? 'dia-sel' : ''].filter(Boolean).join(' ');
@@ -10487,6 +10697,7 @@ function diaRowHtml(m){
     <td class="c-tipo">${diaTipoCell(m, id)}</td>
     <td>${inp('nro', 'nro', m.nro, '—', 'Número de documento')}</td>
     <td>${inp('anexo', 'anx', m.anexo, '—', 'Anexo o RUC')}</td>
+    ${diaMontosCell(m, id)}
     ${diaComCell(m, id)}
     <td class="est">${diaEstadoHtml(m)}</td>
     <td class="acts">${acts.join('')}</td></tr>`;
@@ -10514,6 +10725,8 @@ function renderDiaMov(){
   diaFxSync();
   diaOmitLabels();
   renderDiaBulk();
+  diaMontosColSync();
+  diaObsRefresh();
 }
 function renderDiaBulk(){
   const n = diaSel.size;
@@ -10528,6 +10741,7 @@ function diaPatchRows(){
     const est = tr.querySelector('td.est'); if(est) est.innerHTML = diaEstadoHtml(m);
     const gl = tr.querySelector('td.desc'); if(gl) diaPatchGlosa(gl, m);
     diaComPatch(tr, m);
+    diaMontosSync(tr, m);
     diaTipoSync(tr, m);
     const sel = tr.querySelector('select.dia-cat'); if(sel && document.activeElement !== sel) sel.value = m.catEff;
     tr.classList.toggle('dia-flag', !!m.flag); tr.classList.toggle('dia-omit', !!m.omit); tr.classList.toggle('dia-lock', !!m.cerrado);
@@ -10542,6 +10756,8 @@ function diaPatchRows(){
       acts.innerHTML = a.join('');
     }
   });
+  diaMontosColSync();
+  diaObsRefresh();
 }
 function diaRefreshAfterVal(){
   renderDiaLeft(); renderDiaKpis();
@@ -10567,7 +10783,7 @@ function renderDiaFlujoReal(){
   const R = list.length ? flowRealRows(list, flowGrp) : null;
   const nd = R ? R.per.length : 0;
   dEl('diaFlowEmpty').hidden = nd > 0;
-  dEl('diaFlowEmpty').textContent = has ? 'No hay movimientos en esta moneda, banco y período.' : 'Sube las descargas del banco para armar el flujo de caja.';
+  dEl('diaFlowEmpty').textContent = has ? 'No hay movimientos en esta moneda, banco y período.' : 'Sube las descargas del banco en el módulo 6 (Trabajo diario) para armar el flujo de caja.';
   dEl('diaFlowShareBtn').disabled = !nd;
   const head = dEl('diaFlowHead'), body = dEl('diaFlowBody');
   if(!nd){ head.innerHTML = ''; body.innerHTML = ''; dEl('diaFlowNote').textContent = ''; return; }
@@ -10977,7 +11193,7 @@ async function shMake(token, btn){
 /* Lo que un usuario sin la Pestaña 2 o 3 no debe ver en la Pestaña 6 */
 function diaApplyMods(){
   const ok2 = EC.modOk(2), ok3 = EC.modOk(3);
-  [['diaToTab2Btn', ok2], ['diaToTab3Btn', ok3], ['diaDocsTab2Btn', ok2]].forEach(x => { const b = dEl(x[0]); if(b) b.hidden = !x[1]; });
+  [['diaToTab2Btn', ok2], ['diaToTab3Btn', ok3], ['diaGenBtn', ok3], ['diaAsientoVerBtn', ok3], ['diaDocsTab2Btn', ok2]].forEach(x => { const b = dEl(x[0]); if(b) b.hidden = !x[1]; });
 }
 document.addEventListener('ec-mod', diaApplyMods);
 (function wireFlowReal(){
@@ -11674,7 +11890,7 @@ function proyMerge(d, src){
     proy.sources.push({ id: src.id, name: src.name, kind: src.kind, errores: d.errores || [], avisos: d.avisos || [], hist, at: new Date().toISOString() });
   }
   const pars = proyApplyParams(d.parametros);
-  proyFlowMode = 'proy'; diaView = 'flujo';
+  proyFlowMode = 'proy'; diaViewRep = 'flujo'; if(diaRepActive()) diaView = 'flujo';
   proyLim = 100;
   return { added, dup, reemplazo, pars, d };
 }
@@ -12475,16 +12691,30 @@ function renderDiaEecc(){
 }
 
 /* ---------------- acciones sobre los movimientos ---------------- */
+const diaIsRepView = v => v === 'panel' || v === 'flujo';
+function diaRepActive(){ const b = document.getElementById('tabBtn7'); return !!(b && b.classList.contains('active')); }
+/* Lo que se ve depende del módulo abierto: Panel y Flujo de caja son del módulo 7; lo demás, del 6. Al pedir una vista del otro módulo, se cambia de módulo. */
 function diaSetView(v){
+  const rep = diaIsRepView(v);
+  if(rep) diaViewRep = v; else diaView6 = v;
+  if(rep !== diaRepActive()){
+    const b = document.getElementById(rep ? 'tabBtn7' : 'tabBtn6');
+    if(b && !b.hidden){ scheduleExtSave(); b.click(); window.scrollTo({ top: 0 }); return; }   // al abrir el módulo, diaOnTab dibuja la vista
+  }
   diaView = v;
-  if(v !== 'mov') { /* los filtros por selección solo valen para Movimientos */ }
   renderTab6(); scheduleExtSave();
+}
+function diaOnTab(act){
+  if(act !== 'tab-dia' && act !== 'tab-rep') return;
+  diaView = act === 'tab-rep' ? diaViewRep : diaView6;
+  renderTab6();
 }
 function diaEditField(id, f, raw){
   if(diaLocked(id)){ diaUnlocked([id]); renderDiaMov(); return; }
   const ed = diaEdits[id] = diaEdits[id] || {};
   let v = String(raw || '').trim();
   if(f === 'tipo' || f === 'nro') v = v.toUpperCase();
+  if(f === 'montos'){ const nm = ecImportesNorm_(v); if(v && !nm.malos) v = nm.txt; }   // 9,198.22 | 3281.9 → 9198.22|3281.90
   const key = f === 'anx' ? 'anexo' : f;
   if(v) ed[key] = v; else delete ed[key];
   let tCambio = null;
@@ -12553,7 +12783,7 @@ function diaAddManual(){
 function diaState(){
   return {
     v: 1, files: diaFiles, manual: diaManual, merged: diaMerged, edits: diaEdits, val: diaVal, valResumen: diaValResumen, ack: diaAck, seen: diaSeen,
-    docsSrc: diaDocsSrc, docsOwn: diaDocsOwn, docsName: diaDocsName, view: diaView, mon: diaMon, banco: diaBanco, periodo: diaPeriodo, panelMode: diaPanelMode,
+    docsSrc: diaDocsSrc, docsOwn: diaDocsOwn, docsName: diaDocsName, view: diaView6, viewRep: diaViewRep, mon: diaMon, banco: diaBanco, periodo: diaPeriodo, panelMode: diaPanelMode,
     folder: { name: diaFolderName, on: diaFolderOn }, tol: (dEl('diaTol') || {}).value, proy: proyState(),
     cierres: diaCierres, savedAt: diaSavedAt,
     saldos: diaSaldos, catCfg: diaCatCfg, rs: diaRS, comLast: diaComLast
@@ -12572,7 +12802,11 @@ function diaApplyState(s){
   diaDocsSrc = ['tab2', 'own'].includes(s.docsSrc) ? s.docsSrc : '';
   diaDocsOwn = Array.isArray(s.docsOwn) ? s.docsOwn : [];
   diaDocsName = String(s.docsName || '');
-  diaView = ['panel', 'mov', 'flujo', 'alertas', 'descargas', 'eecc'].includes(s.view) ? s.view : 'panel';
+  { const vs = ['panel', 'mov', 'flujo', 'alertas', 'descargas', 'eecc'];
+    const v0 = vs.includes(s.view) ? s.view : 'mov';        // los avances guardados antes de la 1.7.22 traían una sola vista
+    diaViewRep = diaIsRepView(s.viewRep) ? s.viewRep : (diaIsRepView(v0) ? v0 : 'panel');
+    diaView6 = diaIsRepView(v0) ? 'mov' : v0;
+    diaView = diaRepActive() ? diaViewRep : diaView6; }
   diaMon = s.mon === 'USD' ? 'USD' : 'PEN';
   diaBanco = s.banco || 'all';
   diaPeriodo = s.periodo || 'all';
@@ -12644,10 +12878,10 @@ function diaExportXlsx(){
   const rows = movs.map(m => ({
     Fecha: m.fecha, Banco: m.banco, Moneda: m.moneda, 'Descripción': m.descripcion, Glosa: diaGlosaOf(m), 'N° Operación': m.operacion,
     Entrada: m.monto > 0 ? m.monto : '', Salida: m.monto < 0 ? -m.monto : '', 'Categoría': diaCatT(m.catEff),
-    'Cuenta Contable': m.cta, 'Tipo Doc.': m.tipo, 'N° Doc.': m.nro, 'Anexo/RUC': m.anexo, 'Razón social': diaRSName(m.anexo), 'Comisión bancaria': m.comMonto > 0 ? m.comMonto : (m.com ? 'Sí' : ''), Observaciones: diaEstadoText(m), 'Descargas': (m.fuentes || []).length
+    'Cuenta Contable': m.cta, 'Tipo Doc.': m.tipo, 'N° Doc.': m.nro, 'Anexo/RUC': m.anexo, 'Importes por comprobante': (diaMontosN(m) >= 2 ? m.montos : ''), 'Razón social': diaRSName(m.anexo), 'Comisión bancaria': m.comMonto > 0 ? m.comMonto : (m.com ? 'Sí' : ''), Observaciones: diaEstadoText(m), 'Descargas': (m.fuentes || []).length
   }));
   const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Fecha: '' }]);
-  ws['!cols'] = [{ wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 40 }, { wch: 46 }, { wch: 12 }, { wch: 13 }, { wch: 13 }, { wch: 26 }, { wch: 14 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 36 }, { wch: 11 }, { wch: 50 }, { wch: 10 }];
+  ws['!cols'] = [{ wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 40 }, { wch: 46 }, { wch: 12 }, { wch: 13 }, { wch: 13 }, { wch: 26 }, { wch: 14 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 26 }, { wch: 36 }, { wch: 11 }, { wch: 50 }, { wch: 10 }];
   XLSX.utils.book_append_sheet(wb, ws, 'Movimientos');
   // resumen por categoría y moneda
   const sum = [];
@@ -12679,7 +12913,7 @@ function diaExportXlsx(){
 }
 function diaToCg(m){
   const gl = diaGlosaOf(m);
-  return { fecha: m.fecha, descripcion: gl || m.descripcion, descBanco: gl ? m.descripcion : '', comisionBancaria: m.com ? '1' : '', docComision: m.comMonto > 0 ? m.comMonto.toFixed(2) : '', operacion: m.operacion, cargo: m.monto < 0 ? (-m.monto).toFixed(2) : '', abono: m.monto > 0 ? m.monto.toFixed(2) : '', saldo: '', banco: m.banco, ocrNota: '', cuentaContable: m.cta, docTipo: m.tipo, docNroDoc: m.nro, docAnexo: m.anexo, moneda: m.moneda };
+  return { fecha: m.fecha, descripcion: gl || m.descripcion, descBanco: gl ? m.descripcion : '', comisionBancaria: m.com ? '1' : '', docComision: m.comMonto > 0 ? m.comMonto.toFixed(2) : '', operacion: m.operacion, cargo: m.monto < 0 ? (-m.monto).toFixed(2) : '', abono: m.monto > 0 ? m.monto.toFixed(2) : '', saldo: '', banco: m.banco, ocrNota: '', cuentaContable: m.cta, docTipo: m.tipo, docNroDoc: m.nro, docAnexo: m.anexo, docMontos: (diaMontosN(m) >= 2 && m.montos) ? m.montos : '', moneda: m.moneda };
 }
 async function diaSendTo(n){
   if(!diaMerged){ return; }
@@ -12697,7 +12931,54 @@ async function diaSendTo(n){
   const b = dEl('tabBtn' + n); if(b) b.click();
 }
 
+/* «Generar asiento»: un solo clic desde Trabajo diario. Manda los movimientos del día (con la cuenta y el comprobante anotados) a la Pestaña 3,
+   genera el asiento con la configuración de esa pestaña y deja aquí el resumen, la descarga y el acceso a revisarlo. */
+async function diaGenerarAsiento(){
+  if(!diaMerged || diaGenBusy) return;
+  const arr = diaMovsForExport().map(diaToCg);
+  if(!arr.length){ toast('No hay movimientos para generar el asiento.', 'warn'); return; }
+  const mia = cgMovements.length > 0 && JSON.stringify(cgMovements) === diaGenLastCg;   // lo que hay en la Pestaña 3 lo envió este mismo botón
+  if(cgMovements.length && !mia){
+    const r = await askConfirm({ title: 'Generar el asiento', text: `La Pestaña 3 ya tiene ${cgMovements.length} movimientos cargados de otra fuente. Generar el asiento desde el trabajo diario los reemplaza.`, okLabel: 'Reemplazar y generar', danger: true });
+    if(!r.ok) return;
+  }else if(cgRows.some(x => x.editado)){
+    const ed = new Set(cgRows.filter(x => x.editado).map(cgAsientoKey)).size;
+    const r = await askConfirm({ title: 'Volver a generar el asiento', text: `Corregiste a mano ${ed} asiento${ed > 1 ? 's' : ''} en la Pestaña 3. Si generas de nuevo, se reemplazan por los datos del trabajo diario y pierdes esas correcciones. ¿Continuar?`, okLabel: 'Generar de nuevo', danger: true });
+    if(!r.ok) return;
+  }
+  diaGenBusy = true;
+  try{
+    cgMovements = cloneMovements(arr); diaGenLastCg = JSON.stringify(cgMovements); cgRows = [];
+    renderTab3();
+    cgSourceStatus.textContent = `Trabajo diario: ${cgMovements.length} movimientos (con la cuenta y el comprobante que anotaste).`;
+    const ok = await cgGenerar(diaDocs().map(diaLeanDoc), dEl('diaGenBtn'));
+    diaAsientoShow(ok && cgRows.length > 0);
+    if(ok && cgRows.length) toast('Asiento generado.', 'ok');
+    scheduleExtSave();
+  }finally{ diaGenBusy = false; }
+}
+function diaAsientoShow(ok){
+  const box = dEl('diaAsientoRes'); if(!box) return;
+  box.hidden = false;
+  dEl('diaAsientoStale').hidden = true;
+  const tx = dEl('diaAsientoTxt');
+  dEl('diaAsientoXlsxBtn').hidden = !ok;
+  dEl('diaAsientoVerBtn').hidden = false;
+  if(!ok){ tx.textContent = 'No se pudo generar el asiento. Revisa el mensaje y vuelve a intentarlo.'; return; }
+  let nAs = 0, nRev = 0;
+  try{ cgGrupos().forEach((idxs, key) => { nAs++; if(cgInfo[key] && cgInfo[key].flagged) nRev++; }); }catch(_){ nAs = 0; }
+  const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  tx.innerHTML = `<b>${cgRows.length.toLocaleString('en-US')}</b> líneas${nAs ? ` en <b>${nAs.toLocaleString('en-US')}</b> asiento${nAs === 1 ? '' : 's'}` : ''} · `
+    + (nRev ? `<b>${nRev.toLocaleString('en-US')}</b> por revisar` : 'ninguno por revisar') + ` <span style="color:var(--muted)">(${hora})</span>`;
+  box.dataset.rev = String(nRev);
+}
+
 /* ---------------- conexión de la interfaz ---------------- */
+/* Módulo 7: las vistas de reportes (Panel y Flujo de caja) se mueven a su propia pestaña; conservan sus ids, así que todo lo demás sigue funcionando igual. */
+(function repInit(){
+  const host = document.getElementById('repHost'); if(!host) return;
+  ['diaV-panel', 'diaV-flujo'].forEach(id => { const e = document.getElementById(id); if(e && e.parentNode !== host) host.appendChild(e); });
+})();
 (function wireDia(){
   const dz = dEl('diaDropzone'), inp = dEl('diaFileInput');
   dz.addEventListener('click', () => inp.click());
@@ -12727,7 +13008,7 @@ async function diaSendTo(n){
   dEl('diaPanelShowBtn').addEventListener('click', () => diaPanelApply(false));
   diaPanelApply(panelOff, true);
   window.addEventListener('resize', diaFitTablesSoon);
-  if(window.ResizeObserver){ const rp = document.querySelector('#tab-dia .layout > .panel:nth-child(2)'); if(rp) new ResizeObserver(diaFitTablesSoon).observe(rp); }
+  if(window.ResizeObserver){ ['#tab-dia .layout > .panel:nth-child(2)', '#repPanel'].forEach(q => { const rp = document.querySelector(q); if(rp) new ResizeObserver(diaFitTablesSoon).observe(rp); }); }
   dEl('diaDocsTab2Btn').addEventListener('click', () => {
     if(!pendingDocs.length){ dEl('diaDocsStatus').textContent = 'La Pestaña 2 aún no tiene documentos pendientes.'; return; }
     diaDocsSrc = 'tab2'; diaDocsChanged();
@@ -12747,13 +13028,32 @@ async function diaSendTo(n){
   dEl('diaXlsxBtn').addEventListener('click', diaExportXlsx);
   dEl('diaToTab2Btn').addEventListener('click', () => diaSendTo(2));
   dEl('diaToTab3Btn').addEventListener('click', () => diaSendTo(3));
+  dEl('diaGenBtn').addEventListener('click', () => { diaGenerarAsiento().catch(ecFail); });
+  dEl('diaAsientoXlsxBtn').addEventListener('click', () => { if(cgRows.length) cgExportBtn.click(); else toast('Primero genera el asiento.', 'warn'); });
+  dEl('diaAsientoVerBtn').addEventListener('click', () => {
+    const b = dEl('tabBtn3'); if(b) b.click();
+    const rev = +((dEl('diaAsientoRes') || {}).dataset || {}).rev || 0;
+    const fb = dEl('cgFlaggedCount');
+    if(rev > 0 && fb && cgFilter !== 'revisar') fb.click();
+  });
+  // ventanita de observaciones: se cierra con Esc, al hacer clic fuera o al cambiar el tamaño; al desplazar la tabla acompaña a su botón (y se cierra si el botón sale de la vista)
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && diaObsOpenId){ e.preventDefault(); diaObsClose(true); } });
+  document.addEventListener('mousedown', e => { if(diaObsOpenId && !e.target.closest('#diaObsPop, button[data-obs]')) diaObsClose(false); });
+  document.addEventListener('focusin', e => { if(diaObsOpenId && !e.target.closest('#diaObsPop, button[data-obs]')) diaObsClose(false); });
+  window.addEventListener('scroll', e => { if(diaObsOpenId && !(e.target && e.target.closest && e.target.closest('#diaObsPop'))) diaObsRefresh(); }, true);
+  window.addEventListener('resize', () => { if(diaObsOpenId) diaObsClose(false); });
   dEl('diaTol').addEventListener('change', scheduleExtSave);
 
   // vistas y filtros
-  dEl('diaViews').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(b) diaSetView(b.dataset.v); });
-  dEl('diaMonSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if(!b || b.disabled) return; diaMon = b.dataset.m; diaLimit = 300; renderTab6(); scheduleExtSave(); });
-  dEl('diaBancoSel').addEventListener('change', e => { diaBanco = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
-  dEl('diaPeriodoSel').addEventListener('change', e => { diaPeriodo = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+  ['diaViews', 'repViews'].forEach(id => dEl(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(b) diaSetView(b.dataset.v); }));
+  ['dia', 'rep'].forEach(p => {
+    dEl(p + 'MonSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if(!b || b.disabled) return; diaMon = b.dataset.m; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+    dEl(p + 'BancoSel').addEventListener('change', e => { diaBanco = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+    dEl(p + 'PeriodoSel').addEventListener('change', e => { diaPeriodo = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+  });
+  dEl('repSaldosBtn').addEventListener('click', diaSaldosOpen);
+  dEl('repGoDiaBtn').addEventListener('click', () => diaSetView('mov'));
+  dEl('pyDocsUpBtn').addEventListener('click', () => dEl('diaDocsInput').click());
   dEl('diaPanelModeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-pm]'); if(!b) return; diaPanelMode = b.dataset.pm; renderTab6(); scheduleExtSave(); });
   dEl('diaKpis').addEventListener('click', e => {
     if(!e.target.closest('#diaKpiRev')) return;
@@ -12793,7 +13093,7 @@ async function diaSendTo(n){
   const body = dEl('diaMovBody');
   body.addEventListener('change', e => {
     const t = e.target;
-    if(t.classList.contains('dia-in')){ if(!diaTipoGuard(t)) return; diaEditField(t.dataset.id, t.dataset.f, t.value); const m = diaEff().find(x => x.id === t.dataset.id); if(m){ const tr = t.closest('tr'); const est = tr && tr.querySelector('td.est'); if(est) est.innerHTML = diaEstadoHtml(m); const gl = tr && tr.querySelector('td.desc'); if(gl) diaPatchGlosa(gl, m); diaTipoSync(tr, m); } return; }
+    if(t.classList.contains('dia-in')){ if(!diaTipoGuard(t)) return; diaEditField(t.dataset.id, t.dataset.f, t.value); const m = diaEff().find(x => x.id === t.dataset.id); if(m){ const tr = t.closest('tr'); const est = tr && tr.querySelector('td.est'); if(est) est.innerHTML = diaEstadoHtml(m); const gl = tr && tr.querySelector('td.desc'); if(gl) diaPatchGlosa(gl, m); diaTipoSync(tr, m); diaMontosSync(tr, m); diaMontosColSync(); } return; }
     if(t.classList.contains('dia-cat')){ diaSetEdit([t.dataset.id], { cat: t.value }); diaCatChanged(); return; }
     if(t.classList.contains('dia-chk')){
       if(t.checked) diaSel.add(t.dataset.id); else diaSel.delete(t.dataset.id);
@@ -12811,8 +13111,10 @@ async function diaSendTo(n){
   });
   body.addEventListener('click', e => {
     const sb = e.target.closest('button[data-sug]');
+    const ob = e.target.closest('button[data-obs]');
     const tr = e.target.closest('tr[data-id]'); if(!tr) return;
     const id = tr.dataset.id;
+    if(ob){ diaObsToggle(id, ob); return; }
     if(sb){ diaApplySug(id, +sb.dataset.sug); return; }
     const ab = e.target.closest('button[data-act]'); if(!ab) return;
     const a = ab.dataset.act;
@@ -12930,10 +13232,11 @@ function diaReset(){
   clearTimeout(diaMergeTimer); clearTimeout(diaValTimer); diaSeq++; diaValSeq++;
   diaCierres = []; diaSaldos = {}; diaFiles = []; diaManual = []; diaMerged = null; diaEdits = {}; diaVal = {}; diaValResumen = null; diaAck = {};
   diaDocsSrc = ''; diaDocsOwn = []; diaDocsName = ''; diaCompare = null;
-  diaView = 'panel'; diaMon = 'PEN'; diaBanco = 'all'; diaPeriodo = 'all'; diaPanelMode = 'graf';
+  diaView6 = 'mov'; diaViewRep = 'panel'; diaView = diaRepActive() ? 'panel' : 'mov'; diaMon = 'PEN'; diaBanco = 'all'; diaPeriodo = 'all'; diaPanelMode = 'graf';
   diaFilt = { q: '', cat: 'all', sign: '', est: 'all', ids: null, idsLabel: '', dia: '' }; diaColV = {}; diaFxClose(false); diaFxSync();
   diaLimit = 300; diaSel = new Set(); diaInvalidate(); proyReset();
   ['diaFileStatus', 'diaCrossResumen', 'diaSendStatus'].forEach(id => { const e = dEl(id); if(e) e.textContent = ''; });
+  { const ar = dEl('diaAsientoRes'); if(ar) ar.hidden = true; diaGenLastCg = ''; diaObsClose(false); }
   const s = dEl('diaSearch'); if(s) s.value = '';
   const ef = dEl('diaEstFilter'); if(ef) ef.value = 'all';
   const ab = dEl('diaAddBox'); if(ab) ab.hidden = true;
