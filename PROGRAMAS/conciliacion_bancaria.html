@@ -681,6 +681,40 @@
   .dia-obs-pop .dop-l{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
   .dia-obs-pop .dop-l li{display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; font-weight:400; overflow-wrap:anywhere;}
   .dia-obs-pop .dop-l .ico{flex:none; width:15px; height:15px; margin-top:2px; color:var(--muted);}
+  /* ---------- v1.7.27: Cruce con Tesorería (estados de cuenta de varios bancos vs la plantilla llenada) ---------- */
+  #tesFuentes{margin:2px 0 10px; max-height:260px;}
+  #tesFuentes:empty{display:none;}
+  #tesFuentes .tes-fq-i{flex:1 1 100%; color:var(--muted);}
+  #tesFuentes select.tes-mon{flex:1 1 100%; width:100%; margin:2px 0; padding:4px 8px; font-size:12px;}
+  #tesFuentes .tes-fq-w{flex:1 1 100%; display:flex; gap:6px; align-items:flex-start; color:var(--warn); line-height:1.4;}
+  #tesFuentes .tes-fq-w .ico{flex:none; width:14px; height:14px; margin-top:1px;}
+  #tesTable .tes-obs-btn{display:inline-flex; align-items:center; justify-content:center; width:30px; height:26px; margin:0; padding:0; border-radius:999px; background:transparent; color:var(--warn); border:1px solid transparent;}
+  #tesTable .tes-obs-btn.ok, #tesResumenBox .tes-obs-btn.ok{color:var(--muted);}
+  #tesResumenBox .tes-obs-btn{display:inline-flex; align-items:center; justify-content:center; width:28px; height:24px; margin:0 0 0 4px; padding:0; border-radius:999px; background:transparent; color:var(--warn); border:1px solid transparent; vertical-align:middle;}
+  #tesTable .tes-obs-btn:hover:not(:disabled), #tesResumenBox .tes-obs-btn:hover:not(:disabled){background:var(--panel3); border-color:var(--border);}
+  #tesTable .tes-obs-btn[aria-expanded="true"], #tesResumenBox .tes-obs-btn[aria-expanded="true"]{background:var(--panel3); border-color:var(--muted);}
+  #tesTable .tes-obs-btn .ico, #tesResumenBox .tes-obs-btn .ico{width:16px; height:16px; flex:none;}
+  #tesTable tr.tes-sc td{color:var(--muted);}
+  .pill-sincomp{background:transparent; color:var(--muted); border:1px dashed var(--border);}
+  .tes-pill{cursor:pointer; user-select:none;}
+  .tes-pill.on{box-shadow:0 0 0 2px var(--accent-ink);}
+  #tesVistaSeg{margin-left:2px;}
+  #tesResumenBox{margin:0 0 10px; border:1px solid var(--border); border-radius:10px; background:var(--panel2);}
+  #tesResumenBox > summary{cursor:pointer; padding:8px 12px; font-weight:600; font-size:13px; list-style:none; display:flex; gap:8px; align-items:center;}
+  #tesResumenBox > summary::-webkit-details-marker{display:none;}
+  #tesResumenBox > summary .tes-hint{font-weight:400; font-size:12px; color:var(--muted);}
+  #tesResumenBox .tes-reswrap{overflow:auto; max-height:260px; padding:0 8px 8px;}
+  #tesResumenBox table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  #tesResumenBox th{position:sticky; top:0; background:var(--panel2); text-align:left; font-size:11.5px; color:var(--muted); font-weight:600; padding:5px 8px; white-space:nowrap; border-bottom:1px solid var(--border);}
+  #tesResumenBox td{padding:5px 8px; border-bottom:1px solid var(--rule); white-space:nowrap;}
+  #tesResumenBox td.num, #tesResumenBox th.num{text-align:right; font-variant-numeric:tabular-nums;}
+  #tesResumenBox td.dif{color:var(--bad); font-weight:600;}
+  #tesResumenBox tbody tr[data-g]{cursor:pointer;}
+  #tesResumenBox tbody tr[data-g]:hover td{background:var(--panel3);}
+  #tesResumenBox tbody tr.on td{background:var(--accent-bg);}
+  #tesGrupoChip{display:inline-flex; align-items:center; gap:6px;}
+  #tesGrupoChip[hidden]{display:none;}
+  #tesGrupoChip button{width:auto; margin:0; padding:0 6px; background:transparent; color:inherit; border:0; font-size:13px; line-height:1.3;}
   /* resultado de «Generar asiento» en el paso 4 */
   .dia-asiento-res{margin-top:10px; padding:9px 10px 10px; background:var(--panel2); border:1px solid var(--border); border-radius:8px;}
   .dia-asiento-res .dar-txt{font-size:12.5px; line-height:1.5; color:var(--text);}
@@ -753,6 +787,12 @@ details.dia-saves > div{max-width:none; margin-top:2px;}
 #diaV-mov .toolbar .dia-sel{width:168px; min-width:120px; flex:0 1 168px;}
 .dia-scope{display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px;}
 .dia-scope[hidden]{display:none !important;}
+.dia-scopenote{font-size:12px; color:var(--muted); margin:2px 0 8px;}
+.dia-scopenote b{color:var(--text);}
+.dia-hasta{display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted);}
+.dia-hasta[hidden], .dia-rango[hidden]{display:none !important;}
+.dia-rango[aria-pressed=true]{background:var(--accent-bg); color:var(--accent-ink); border-color:var(--accent-ink);}
+#diaV-mov .toolbar .dia-hasta .dia-sel{width:auto; flex:0 1 auto;}
 #tab-dia .tb-clear .btn-label{display:none;}
 #tab-dia .tb-clear{padding:6px 9px;}
 /* Flujo de caja: «Lo que ocurrió / Proyección» comparte fila con las opciones del flujo */
@@ -2187,15 +2227,18 @@ body.gate-open{overflow:hidden;}
       <div class="step-card" id="tesStep1">
         <div class="step-head">
           <span class="step-num">1</span>
-          <span class="step-title">Mis movimientos (el real)</span>
+          <span class="step-title">Estados de cuenta (lo real)</span>
           <span class="step-check">✓ listo</span>
         </div>
-        <div class="step-sub">Tus movimientos del estado de cuenta — la fuente confiable. Úsalo directo de la Pestaña 1, o sube un Excel (propio o de otra fuente) con ese mismo formato.</div>
+        <div class="step-sub">Sube el estado de cuenta en PDF de cada banco — puedes elegir varios a la vez (BCP soles, BCP dólares, BBVA, Interbank…). También sirve usar los movimientos de la Pestaña 1 o subir un Excel con ese formato.</div>
         <div class="source-toggle">
-          <button id="tesUseTab1Btn"><svg class="ico"><use href="#i-undo"/></svg>Usar Pestaña 1</button>
+          <button id="tesUploadPdfBtn"><svg class="ico"><use href="#i-upload"/></svg>Subir PDF(s)</button>
+          <button class="secondary" id="tesUseTab1Btn"><svg class="ico"><use href="#i-undo"/></svg>Usar Pestaña 1</button>
           <button class="secondary" id="tesUploadMiosBtn"><svg class="ico"><use href="#i-upload"/></svg>Subir Excel</button>
         </div>
+        <input type="file" id="tesPdfInput" accept=".pdf,application/pdf" multiple style="display:none;">
         <input type="file" id="tesMiosFileInput" accept=".xlsx,.xls" style="display:none;">
+        <div class="filelist" id="tesFuentes"></div>
         <button class="secondary" id="tesTemplateMiosBtn" style="margin-top:0;"><svg class="ico"><use href="#i-download"/></svg>Descargar plantilla</button>
         <div class="status" id="tesMiosStatus">Sin movimientos cargados aún.</div>
       </div>
@@ -2203,10 +2246,10 @@ body.gate-open{overflow:hidden;}
       <div class="step-card" id="tesStep2">
         <div class="step-head">
           <span class="step-num">2</span>
-          <span class="step-title">Archivo de Tesorería</span>
+          <span class="step-title">Plantilla llenada o archivo de Tesorería</span>
         </div>
-        <details class="help"><summary>Qué columnas necesita</summary><div>El control que te envía Tesorería. Detectamos las columnas automáticamente, con el mismo encabezado estándar del resto de la herramienta (Fecha, Descripción, N° Operación, Abono/Cargo o una sola columna de Monto con signo, Saldo, Banco, Moneda, Cuenta Contable, Anexo/RUC, Tipo Doc., N° Doc.). Solo Fecha y el monto son obligatorios — el resto es opcional, se usa si Tesorería lo incluye. Si no estás seguro de qué formato pedirle, descarga la plantilla de abajo y compárala con lo que ellos te mandan — no hace falta que sea idéntica, solo que tenga esas columnas reconocibles.</div></details>
-        <div class="dropzone" id="tesDropzone">Arrastra el Excel aquí<br>o haz clic para seleccionar</div>
+        <details class="help"><summary>Qué columnas necesita</summary><div>Sirve la <b>plantilla de movimientos ya llenada</b> (la misma que usas en los otros módulos, con todos los bancos juntos) o el control que te envía Tesorería. Detectamos las columnas automáticamente: Fecha, Descripción, N° Operación, Abono/Cargo (o una sola columna Monto con signo), Banco, Moneda, Cuenta Contable, Anexo/RUC, Tipo Doc., N° Doc. Lo importante para cruzar son <b>Fecha, Banco, Moneda y el importe</b>. Si el archivo ya trae Abono y Cargo, la columna MONTO (la de distribución por comprobante) se ignora.</div></details>
+        <div class="dropzone" id="tesDropzone">Arrastra la plantilla llenada aquí<br>o haz clic para seleccionar</div>
         <input type="file" id="tesFileInput" accept=".xlsx,.xls" style="display:none;">
         <button class="secondary" id="tesTemplateBtn" style="margin-top:0;"><svg class="ico"><use href="#i-download"/></svg>Descargar plantilla</button>
         <div class="status" id="tesFileStatus"></div>
@@ -2215,14 +2258,14 @@ body.gate-open{overflow:hidden;}
       <div class="step-card" id="tesStep3">
         <div class="step-head">
           <span class="step-num">3</span>
-          <span class="step-title">Cruce por monto + mes</span>
+          <span class="step-title">Cruce por banco + moneda + mes + monto</span>
         </div>
-        <details class="help"><summary>Cómo funciona el cruce</summary><div>Para cada registro de Tesorería, busca un movimiento tuyo con el <b>mismo monto</b> (misma dirección: cargo con cargo, abono con abono) dentro del <b>mismo mes calendario</b> — no exige el mismo día exacto, porque Tesorería puede digitar la fecha un día antes/después. Cada movimiento tuyo solo puede cubrir un registro de Tesorería: si ellos digitaron el mismo monto dos veces (doble digitación), solo uno calza y el otro queda marcado como "No coincide" — así identificas el duplicado. El Excel exportado trae 2 hojas: <b>"Mis Movimientos"</b> (todo tu estado de cuenta real, con el formato estándar, indicando cuál de Tesorería le corresponde a cada uno o si no le corresponde ninguno — para saber qué te falta buscar) y <b>"Tesorería - Sin Corresponder"</b> (sus registros que no calzaron con nada real — sus posibles duplicados o errores).</div></details>
+        <details class="help"><summary>Cómo funciona el cruce</summary><div>Cada registro de la plantilla busca un movimiento del estado de cuenta del <b>mismo banco, la misma moneda, el mismo sentido</b> (cargo con cargo, abono con abono), el <b>mismo mes</b> y el <b>mismo importe</b>. No exige el mismo día. Si hay varios iguales, prefiere el que tenga el mismo N° de operación. Cada movimiento solo se usa una vez: si la plantilla repite un importe, el repetido queda «No coincide». También reconoce cuando un registro de la plantilla es la <b>suma</b> de varios movimientos del banco (p. ej. varios pagos de impuestos o comisiones + ITF) o un importe <b>neto</b> de una devolución, y los marca como «Coincide» explicando de dónde sale. Lo que no calza trae su <b>motivo</b> en la campana de la columna Obs.: importe distinto en el mismo día, mismo N° de operación con otro importe, banco o moneda equivocados, mes distinto, sentido invertido, fecha inválida, etc. «Sin comparar» significa que falta el estado de cuenta (o la plantilla) de ese banco, moneda y mes. Arriba de la tabla está el <b>resumen por banco y mes</b>; haz clic en una fila para ver solo ese grupo. La tabla se puede ver desde la plantilla o desde el estado de cuenta (lo que el banco tiene y la plantilla no). El Excel exportado trae el resumen, <b>«Mis Movimientos»</b> (todo el estado de cuenta, con su resultado), <b>«Tesoreria - Sin Corresponder»</b> (lo de la plantilla que no calzó) y <b>«Plantilla (todo)»</b>.</div></details>
         <label style="margin-bottom:4px;">Tolerancia de monto (S/ o $)</label>
         <input type="text" id="tesTolerancia" value="0.01">
         <span style="font-size:11px; color:var(--muted);">Déjalo en 0.01 para exigir el monto exacto (con margen de un céntimo por redondeo). Súbelo solo si sabes que hay pequeñas diferencias reales.</span>
-        <button id="tesCruzarBtn" style="margin-top:12px;" disabled><svg class="ico"><use href="#i-scale"/></svg>Cruzar con Tesorería</button>
-        <button id="tesExportBtn" class="green" style="margin-top:8px;" disabled><svg class="ico"><use href="#i-download"/></svg>Exportar (Coincidencias + Diferencias)</button>
+        <button id="tesCruzarBtn" style="margin-top:12px;" disabled><svg class="ico"><use href="#i-scale"/></svg>Hacer el cruce</button>
+        <button id="tesExportBtn" class="green" style="margin-top:8px;" disabled><svg class="ico"><use href="#i-download"/></svg>Exportar (resumen + diferencias)</button>
       </div>
 
     </div>
@@ -2231,24 +2274,32 @@ body.gate-open{overflow:hidden;}
       <div class="toolbar">
         <div class="searchbox"><svg class="ico"><use href="#i-search"/></svg><input type="text" id="tesSearchInput" placeholder="Buscar en la tabla…" aria-label="Buscar en la tabla" autocomplete="off"></div>
         <span class="badge" id="tesSearchCount"></span>
-        <span class="badge" id="tesRowCount">0 registros de tesorería</span>
-        <span class="badge pill-exacto" id="tesCountCoincide">Coinciden: 0</span>
-        <span class="badge pill-sinmatch" id="tesCountNoCoincide">No coinciden: 0</span>
-        <span class="badge pill-sugerencia" id="tesCountMiosSinCorresponder">Mis movimientos sin corresponder: 0</span>
-        <button class="ghost sm clr tb-clear" data-clear-tab="4" title="Borra los movimientos, el archivo de Tesorería y el cruce de esta pestaña"><svg class="ico"><use href="#i-trash"/></svg>Limpiar pestaña</button>
+        <div class="seg" id="tesVistaSeg" role="group" aria-label="Qué lista ver">
+          <button class="on" data-v="plantilla" id="tesVistaPlantilla" title="Cada registro de la plantilla y si calza con el estado de cuenta">Plantilla</button>
+          <button data-v="banco" id="tesVistaBanco" title="Cada movimiento del estado de cuenta y si está en la plantilla">Estado de cuenta</button>
+        </div>
+        <span class="badge" id="tesRowCount">0 registros</span>
+        <span class="badge pill-exacto tes-pill" id="tesCountCoincide" data-f="Coincide" role="button" tabindex="0" title="Clic para ver solo estos">Coinciden: 0</span>
+        <span class="badge pill-sinmatch tes-pill" id="tesCountNoCoincide" data-f="No coincide" role="button" tabindex="0" title="Clic para ver solo estos">No coinciden: 0</span>
+        <span class="badge pill-sincomp tes-pill" id="tesCountSinComparar" data-f="Sin comparar" role="button" tabindex="0" title="Falta el estado de cuenta (o la plantilla) de ese banco, moneda y mes. Clic para ver solo estos">Sin comparar: 0</span>
+        <span class="badge" id="tesGrupoChip" hidden><span id="tesGrupoTxt"></span><button type="button" id="tesGrupoX" aria-label="Quitar el filtro del resumen" title="Quitar el filtro">✕</button></span>
+        <button class="ghost sm clr tb-clear" data-clear-tab="4" title="Borra los estados de cuenta, la plantilla y el cruce de esta pestaña"><svg class="ico"><use href="#i-trash"/></svg>Limpiar pestaña</button>
       </div>
+      <details id="tesResumenBox" open hidden>
+        <summary>Resumen por banco y mes <span class="tes-hint">· clic en una fila para ver solo ese grupo</span></summary>
+        <div class="tes-reswrap">
+          <table>
+            <thead><tr><th>Banco</th><th>Moneda</th><th>Mes</th><th>Resultado</th><th class="num">Registros (plantilla / banco)</th><th class="num">Cargos plantilla</th><th class="num">Cargos banco</th><th class="num">Dif. cargos</th><th class="num">Abonos plantilla</th><th class="num">Abonos banco</th><th class="num">Dif. abonos</th><th class="num">Coinciden</th><th class="num">Solo plantilla</th><th class="num">Solo banco</th></tr></thead>
+            <tbody id="tesResumenBody"></tbody>
+          </table>
+        </div>
+      </details>
       <div class="tablewrap">
         <table id="tesTable">
-          <thead>
-            <tr>
-              <th>Fecha (tesorería)</th><th>Descripción (tesorería)</th><th>N° Operación (tesorería)</th><th>Abono</th><th>Cargo</th><th>Moneda</th>
-              <th>Cuenta Contable</th><th>Anexo/RUC</th><th>Tipo Doc.</th><th>N° Doc.</th>
-              <th>Estado</th><th>Fecha (mío)</th><th>Descripción (mío)</th><th>N° Operación (mío)</th>
-            </tr>
-          </thead>
+          <thead id="tesHead"></thead>
           <tbody id="tesBody"></tbody>
         </table>
-        <div class="empty" id="tesEmptyMsg">Carga tus movimientos y el archivo de Tesorería, luego presiona "Cruzar con Tesorería".</div>
+        <div class="empty" id="tesEmptyMsg">Sube los estados de cuenta (PDF) y la plantilla llenada, luego presiona "Hacer el cruce".</div>
       </div>
     </div>
   </div>
@@ -2436,12 +2487,13 @@ body.gate-open{overflow:hidden;}
           <span class="step-num">4</span>
           <span class="step-title">Cerrar, guardar y enviar</span>
         </div>
-        <details class="help flat"><summary>Cómo se guarda</summary><div>Tu trabajo se guarda solo en este navegador (no sube a ningún servidor) y se hacen copias de seguridad. Al terminar el día, ciérralo: lo que identificaste queda con candado y las descargas siguientes no lo tocan.</div></details>
+        <details class="help flat"><summary>Cómo se guarda</summary><div>Tu trabajo se guarda solo en este navegador (no sube a ningún servidor) y se hacen copias de seguridad. Al terminar el día, ciérralo: lo que identificaste queda con candado y las descargas siguientes no lo tocan.<br><b>Trabaja por período:</b> elige el mes en la barra de arriba (o «Rango» para varios meses seguidos). Lo que ves, el Excel, el asiento y lo que envías a las otras pestañas son solo de ese período. Los meses que ya cerraste aparecen como «cerrado» en la lista.</div></details>
         <div class="dia-btns col">
           <button id="diaGenBtn" disabled title="Arma el asiento contable de los movimientos del día con la cuenta y el comprobante que anotaste. Después puedes descargar el Excel o revisarlo en la Pestaña 3."><svg class="ico"><use href="#i-ledger"/></svg>Generar asiento</button>
           <button class="green" id="diaCloseBtn" disabled><svg class="ico"><use href="#i-lock"/></svg>Cerrar el día…</button>
-          <button class="secondary" id="diaXlsxBtn" disabled><svg class="ico"><use href="#i-download"/></svg>Descargar Excel del día</button>
+          <button class="secondary" id="diaXlsxBtn" disabled><svg class="ico"><use href="#i-download"/></svg>Descargar Excel</button>
         </div>
+        <div class="dia-scopenote" id="diaScopeNote" aria-live="polite"></div>
         <details class="help flat dia-saves"><summary>Guardar, abrir y respaldos</summary>
           <div>
             <div class="dia-btns">
@@ -2494,6 +2546,8 @@ body.gate-open{overflow:hidden;}
           </div>
           <select id="diaBancoSel" class="dia-sel" aria-label="Banco"><option value="all">Todos los bancos</option></select>
           <select id="diaPeriodoSel" class="dia-sel" aria-label="Período"><option value="all">Todo el período</option></select>
+          <button type="button" class="secondary sm dia-rango" id="diaRangoBtn" aria-pressed="false" hidden title="Ver y trabajar varios meses seguidos: elige el mes de inicio y el mes final">Rango</button>
+          <span class="dia-hasta" id="diaHastaWrap" hidden>hasta <select id="diaPeriodoHastaSel" class="dia-sel" aria-label="Hasta el período"></select></span>
           <button class="secondary sm" id="diaSaldosBtn" title="Saldo con el que empezó cada cuenta: el programa lo arrastra de un período al siguiente">Saldos iniciales…</button>
         </div>
         <button class="ghost sm clr tb-clear" data-clear-tab="6" aria-label="Limpiar pestaña" title="Limpiar pestaña: borra las descargas y lo trabajado en esta pestaña" style="margin-left:auto;"><svg class="ico"><use href="#i-trash"/></svg><span class="btn-label">Limpiar pestaña</span></button>
@@ -2890,6 +2944,8 @@ body.gate-open{overflow:hidden;}
           </div>
           <select id="repBancoSel" class="dia-sel" aria-label="Banco"><option value="all">Todos los bancos</option></select>
           <select id="repPeriodoSel" class="dia-sel" aria-label="Período"><option value="all">Todo el período</option></select>
+          <button type="button" class="secondary sm dia-rango" id="repRangoBtn" aria-pressed="false" hidden title="Ver varios meses seguidos: elige el mes de inicio y el mes final">Rango</button>
+          <span class="dia-hasta" id="repHastaWrap" hidden>hasta <select id="repPeriodoHastaSel" class="dia-sel" aria-label="Hasta el período"></select></span>
           <button class="secondary sm" id="repSaldosBtn" title="Saldo con el que empezó cada cuenta: el programa lo arrastra de un período al siguiente">Saldos iniciales…</button>
         </div>
       </div>
@@ -2979,7 +3035,7 @@ body.gate-open{overflow:hidden;}
     <h3 id="ciTitle">Cerrar el día</h3>
     <p>Al cerrar, lo que ya identificaste (cuenta contable, documento, cancelaciones) queda <b>con candado</b>: las descargas siguientes no lo cambian ni lo borran. Si el banco trae después movimientos de un día cerrado, se suman solos (por número de operación e ITF, sin repetir los que ya tienes) y quedan marcados como <b>«Nuevo tras el cierre»</b> para que los identifiques.</p>
     <div class="sh-grid">
-      <div><label for="ciFecha">Cerrar hasta el día</label><select id="ciFecha"></select></div>
+      <div><label for="ciFecha">Cerrar hasta el día <span id="ciPerHint" style="font-weight:400; color:var(--muted);"></span></label><select id="ciFecha"></select></div>
       <div id="ciDescargaWrap" style="align-self:end;"><label class="ci-chk"><input type="checkbox" id="ciDescarga"> Descargar también el archivo .json</label></div>
     </div>
     <div class="sh-sum" id="ciSum"></div>
@@ -3041,7 +3097,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.25';
+const EC_CLIENT_VERSION = '1.7.27';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -3594,6 +3650,7 @@ async function serverProcessFile(file, selectedBank, onProgress){
     d = await EC.call('parsePdf', Object.assign({}, base, { ocrLines }), { heavy: true, label, cancellable: true });
     if(d.needOcr) throw new Error('No se pudo leer el PDF escaneado.');
   }
+  try{ d._textoInicio = pages.slice(0, 2).map(pg => pg.map(it => it[2]).join(' ')).join(' ').slice(0, 9000); }catch(e){ d._textoInicio = ''; }
   if(ocrPos){
     d.ocr = true;
     d.logLine = String(d.logLine || '') + '\n   ℹ️ El texto de este PDF no se podía copiar (fuente especial): lo leí como imagen con OCR. Revisa que el saldo cuadre y que los montos coincidan con el estado de cuenta.';
@@ -3848,12 +3905,22 @@ async function avisosFlush(){
 }
 
 /* ---------------- Pestaña 4: cruce con Tesorería ---------------- */
-async function cruzarTesoreria(){
+async function cruzarTesoreria(auto){
+  const silencioso = auto === true;   // el clic del botón pasa el evento; solo el re-cruce automático pasa true
+  if(!(tesMovimientos.length && tesoreriaMovimientos.length)) return;
   try{
-    const d = await EC.call('crossTes', { mios: tesMovimientos, tesoreria: tesoreriaMovimientos, tolerancia: document.getElementById('tesTolerancia').value }, { heavy: true, label: 'Cruzando con Tesorería…', btn: document.getElementById('tesCruzarBtn') });
+    const d = await EC.call('crossTes', { mios: tesMovimientos, tesoreria: tesoreriaMovimientos, tolerancia: document.getElementById('tesTolerancia').value }, { heavy: true, label: 'Cruzando la plantilla con los estados de cuenta…', btn: document.getElementById('tesCruzarBtn') });
     tesResults = d.tesResults || [];
     misResultados = d.misResultados || [];
+    tesResumen = d.resumen || [];
+    tesGrupo = null;
     renderTesoreriaTable();
+    // un servidor anterior a la 1.6.8 no devuelve el resumen ni cruza por banco y moneda: se avisa para que se publique la versión nueva
+    if(!d.resumen) toast('El servidor aún no tiene la versión 1.6.8 del cruce: en Apps Script publica la «Nueva versión» de Code.gs para cruzar por banco y moneda.', 'warn');
+    else if(!silencioso){
+      const nd = tesResults.filter(r => r.estado === 'No coincide').length, sc = tesResults.filter(r => r.estado === 'Sin comparar').length;
+      toast(`Cruce listo: ${tesResults.length - nd - sc} coinciden, ${nd} no coinciden${sc ? ', ' + sc + ' sin comparar' : ''}.`, nd ? 'warn' : 'ok');
+    }
   }catch(e){ ecFail(e); }
 }
 
@@ -4324,6 +4391,7 @@ function extState(){
     cg: { movements: cgMovements, rows: cgRows, flagged: flaggedEl ? (parseInt(flaggedEl.textContent, 10) || 0) : 0, filter: cgFilter },
     tes: {
       mios: tesMovimientos, tesoreria: tesoreriaMovimientos, results: tesResults, misResultados,
+      fuentes: tesFuentes, resumen: tesResumen, vista: tesVista, filtro: tesFiltroEstado,
       tolerancia: (document.getElementById('tesTolerancia') || {}).value
     },
     fx: fxState(),
@@ -4435,6 +4503,18 @@ function applyExtState(ext){
     tesoreriaMovimientos = Array.isArray(ext.tes.tesoreria) ? ext.tes.tesoreria : [];
     tesResults = Array.isArray(ext.tes.results) ? ext.tes.results : [];
     misResultados = Array.isArray(ext.tes.misResultados) ? ext.tes.misResultados : [];
+    tesResumen = Array.isArray(ext.tes.resumen) ? ext.tes.resumen : [];
+    tesFuentes = Array.isArray(ext.tes.fuentes) ? ext.tes.fuentes : [];
+    tesVista = ext.tes.vista === 'banco' ? 'banco' : 'plantilla';
+    tesFiltroEstado = ['Coincide', 'No coincide', 'Sin comparar'].includes(ext.tes.filtro) ? ext.tes.filtro : 'all';
+    tesGrupo = null;
+    tesResults.forEach((r, i) => { if(r.idx === undefined) r.idx = i; });
+    misResultados.forEach((r, i) => { if(r.idx === undefined) r.idx = i; });
+    if(tesMovimientos.length && !tesFuentes.length){
+      // avance guardado antes de la 1.7.27: los movimientos se agrupan en un solo archivo
+      tesMovimientos.forEach(m => { m._src = 'prev'; m._srcNombre = m._srcNombre || 'Movimientos guardados'; });
+      tesFuentes = [{ id: 'prev', tipo: 'excel', nombre: 'Movimientos guardados', banco: tesBancosTxt(tesMovimientos), moneda: '', cuenta: '', n: tesMovimientos.length, periodo: '', aviso: '' }];
+    }
     const tolEl = document.getElementById('tesTolerancia');
     if(tolEl && ext.tes.tolerancia !== undefined && ext.tes.tolerancia !== '') tolEl.value = ext.tes.tolerancia;
   }
@@ -6428,13 +6508,14 @@ function cgObsFill(i){
 }
 function cgObsClose(focusBack){
   const i = cgObsOpenI; cgObsOpenI = null;
-  if(!diaObsOpenId){ const p = document.getElementById('diaObsPop'); if(p) p.hidden = true; }
+  if(!diaObsOpenId && tesObsOpenK == null){ const p = document.getElementById('diaObsPop'); if(p) p.hidden = true; }
   cgBody.querySelectorAll('button[data-cgobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   if(focusBack && i != null){ const b = cgObsBtnOf(i); if(b) b.focus(); }
 }
 function cgObsOpen(i, btn){
   if(!cgObsItems(cgRows[i]).length){ cgObsClose(false); return; }
   if(diaObsOpenId) diaObsClose(false);
+  if(tesObsOpenK != null) tesObsClose(false);
   cgBody.querySelectorAll('button[data-cgobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   cgObsOpenI = i;
   cgObsFill(i);
@@ -6524,16 +6605,113 @@ cgExportBtn.addEventListener('click', () => {
 /* ============================================================
    TAB 4: CRUCE CON TESORER\u00cdA
    ============================================================ */
-let tesMovimientos = [];       // "mis movimientos" (el real), desde Pesta\u00f1a 1 o un Excel
-let tesoreriaMovimientos = []; // archivo de Tesorer\u00eda ya mapeado
-let tesResults = [];           // resultado del cruce, uno por registro de Tesorer\u00eda
-let misResultados = [];        // resultado del cruce, uno por movimiento propio (el real)
+let tesMovimientos = [];       // estados de cuenta (lo real) de TODOS los archivos cargados; cada movimiento lleva _src (id de su archivo) y _srcNombre
+let tesFuentes = [];           // archivos cargados: [{id, tipo:'pdf'|'tab1'|'excel', nombre, banco, moneda, cuenta, n, periodo, aviso}]
+let tesoreriaMovimientos = []; // plantilla llenada / archivo de Tesorería ya mapeado
+let tesResults = [];           // resultado del cruce, uno por registro de la plantilla
+let misResultados = [];        // resultado del cruce, uno por movimiento del estado de cuenta
+let tesResumen = [];           // resumen por banco + moneda + mes
+let tesVista = 'plantilla';    // 'plantilla' | 'banco': desde qué lista se ve la tabla
+let tesFiltroEstado = 'all';   // 'all' | 'Coincide' | 'No coincide' | 'Sin comparar'
+let tesGrupo = null;           // {banco, moneda, periodo}: filtro al hacer clic en una fila del resumen
+let tesObsOpenK = null;        // observación abierta: 't3' (plantilla, registro 3), 's12' (estado de cuenta) o 'g2' (resumen)
+let tesFuenteSeq = 0;
+let tesAutoT = null;
 
+function tesReset(){
+  tesMovimientos = []; tesFuentes = []; tesoreriaMovimientos = []; tesResults = []; misResultados = []; tesResumen = [];
+  tesVista = 'plantilla'; tesFiltroEstado = 'all'; tesGrupo = null;
+  try{ tesObsClose(false); }catch(e){}
+}
+function tesNuevoId(){ return 'f' + Date.now().toString(36) + (++tesFuenteSeq); }
+function tesMonLabel(m){ return m === 'USD' ? 'Dólares' : 'Soles'; }
+function tesBancoLabel(raw){
+  const t = String(raw == null ? '' : raw).trim();
+  if(!t) return 'Sin banco';
+  const c = normalizeBankCode(t);
+  return c === 'GENERIC' ? t : (BANK_LABELS[c] || c);
+}
+function tesBancosTxt(movs){
+  const set = []; movs.forEach(m => { const l = tesBancoLabel(m.banco); if(!set.includes(l)) set.push(l); });
+  return set.length > 3 ? set.slice(0, 3).join(', ') + '…' : set.join(', ');
+}
 
+/* Moneda de un estado de cuenta en PDF: primero el número de cuenta (BCP: el 3.er bloque es 0 = soles, 1 = dólares), luego el encabezado
+   «MONEDA: SOLES / DOLARES US» del PDF y, si no, el nombre del archivo. Sin ninguna pista queda en Soles y se avisa para que lo revises. */
+function tesDetectarMoneda(texto, nombre, cuentaNum){
+  const cta = String(cuentaNum || '').split('-');
+  if(cta.length === 4 && /^[01]$/.test(cta[2])) return { m: cta[2] === '1' ? 'USD' : 'PEN', seguro: true, via: 'el número de cuenta' };
+  const t = String(texto || '').toUpperCase().replace(/\s+/g, ' ');
+  const re = /MONEDA\s*[:.\-]?\s*(.{0,30})/g;
+  let mm;
+  while((mm = re.exec(t))){
+    const z = mm[1];
+    if(/D[OÓ]LAR|US\s*\$|\bUSD\b|\bUS\b/.test(z)) return { m: 'USD', seguro: true, via: 'el encabezado del PDF' };
+    if(/SOLES|\bS\/|\bPEN\b|NACIONAL/.test(z)) return { m: 'PEN', seguro: true, via: 'el encabezado del PDF' };
+  }
+  const n = String(nombre || '').toUpperCase();
+  if(/D[OÓ]LAR|DOLAR|\bUSD\b|US\$|_USD|-USD/.test(n)) return { m: 'USD', seguro: false, via: 'el nombre del archivo' };
+  if(/SOLES|\bPEN\b|_PEN/.test(n)) return { m: 'PEN', seguro: false, via: 'el nombre del archivo' };
+  return { m: 'PEN', seguro: false, via: null };
+}
 
-
-
-
+function tesQuitarFuente(id, silencioso){
+  tesFuentes = tesFuentes.filter(f => f.id !== id);
+  tesMovimientos = tesMovimientos.filter(m => m._src !== id);
+  if(!silencioso) tesFuentesCambio();
+}
+/* Agrega un archivo de estado de cuenta. Si ya estaba (mismo nombre, o la Pestaña 1) lo reemplaza. */
+function tesPonerFuente(meta, movs){
+  const previa = tesFuentes.find(f => f.tipo === meta.tipo && (meta.tipo === 'tab1' || f.nombre === meta.nombre));
+  if(previa) tesQuitarFuente(previa.id, true);
+  const dup = tesFuentes.find(f => f.tipo === 'pdf' && meta.tipo === 'pdf' && f.banco === meta.banco && f.moneda === meta.moneda && f.periodo && f.periodo === meta.periodo && (f.cuenta || '') === (meta.cuenta || ''));
+  if(dup) meta.aviso = (meta.aviso ? meta.aviso + ' ' : '') + `Repite banco, moneda y mes de «${dup.nombre}»: quita uno.`;
+  tesFuentes.push(meta);
+  tesMovimientos = tesMovimientos.concat(movs);
+}
+function tesCambiarMoneda(id, mon){
+  const f = tesFuentes.find(x => x.id === id);
+  if(!f) return;
+  f.moneda = mon === 'USD' ? 'USD' : 'PEN'; f.aviso = '';
+  tesMovimientos.forEach(m => { if(m._src === id) m.moneda = f.moneda; });
+  tesFuentesCambio();
+}
+function tesRenderFuentes(){
+  const box = document.getElementById('tesFuentes');
+  if(!box) return;
+  box.innerHTML = tesFuentes.map(f => {
+    const id = escapeHtml(f.id);
+    const info = [f.banco, f.n + ' mov.', f.periodo ? ymLabel(f.periodo) : '', f.cuenta ? 'cta. ' + f.cuenta : ''].filter(Boolean).join(' · ');
+    const mon = f.tipo === 'pdf'
+      ? `<select class="tes-mon" data-id="${id}" aria-label="Moneda de este estado de cuenta" title="Moneda de este estado de cuenta"><option value="PEN"${f.moneda === 'PEN' ? ' selected' : ''}>Soles</option><option value="USD"${f.moneda === 'USD' ? ' selected' : ''}>Dólares</option></select>`
+      : '';
+    const av = f.aviso ? `<span class="tes-fq-w"><svg class="ico"><use href="#i-warn"/></svg><span>${escapeHtml(f.aviso)}</span></span>` : '';
+    return `<div class="fq tes-fq" data-id="${id}"><span class="fq-n">${escapeHtml(f.nombre)}</span><span class="del" data-del="${id}" role="button" tabindex="0" aria-label="Quitar este archivo" title="Quitar este archivo">✕</span><span class="tes-fq-i">${escapeHtml(info)}</span>${mon}${av}</div>`;
+  }).join('');
+}
+function tesActualizarEstados(texto){
+  const st = document.getElementById('tesMiosStatus');
+  if(st) st.textContent = texto || (tesMovimientos.length ? `${tesMovimientos.length} movimientos de ${tesFuentes.length} ${tesFuentes.length === 1 ? 'archivo' : 'archivos'}.` : 'Sin movimientos cargados aún.');
+  const s1 = document.getElementById('tesStep1'); if(s1) s1.classList.toggle('step-done', tesMovimientos.length > 0);
+}
+function tesFuentesCambio(texto){
+  tesRenderFuentes();
+  tesActualizarEstados(texto);
+  updateTesCruzarBtnState();
+  tesProgramarCruce();
+  scheduleExtSave();
+}
+/* Si ya había un cruce y cambia algo (se quitó un archivo, se corrigió una moneda, se cargó otro PDF…) se rehace solo. */
+function tesProgramarCruce(){
+  if(!tesResults.length) return;
+  if(!(tesMovimientos.length && tesoreriaMovimientos.length)){
+    tesResults = []; misResultados = []; tesResumen = []; tesGrupo = null;
+    renderTesoreriaTable();
+    return;
+  }
+  clearTimeout(tesAutoT);
+  tesAutoT = setTimeout(() => cruzarTesoreria(true), 300);
+}
 
 function updateTesCruzarBtnState(){
   document.getElementById('tesCruzarBtn').disabled = !(tesMovimientos.length && tesoreriaMovimientos.length);
@@ -6541,10 +6719,65 @@ function updateTesCruzarBtnState(){
 
 document.getElementById('tesUseTab1Btn').addEventListener('click', () => {
   const status = document.getElementById('tesMiosStatus');
-  if(!movements.length){ status.textContent = 'La Pesta\u00f1a 1 a\u00fan no tiene movimientos procesados.'; return; }
-  tesMovimientos = cloneMovements(movements);
-  status.textContent = `Pesta\u00f1a 1: ${tesMovimientos.length} movimientos.`;
-  updateTesCruzarBtnState();
+  if(!movements.length){ status.textContent = 'La Pestaña 1 aún no tiene movimientos procesados.'; return; }
+  const id = tesNuevoId();
+  const movs = cloneMovements(movements).map(m => Object.assign(m, { _src: id, _srcNombre: 'Pestaña 1' }));
+  tesPonerFuente({ id, tipo: 'tab1', nombre: 'Pestaña 1', banco: tesBancosTxt(movs), moneda: '', cuenta: '', n: movs.length, periodo: '', aviso: '' }, movs);
+  tesFuentesCambio();
+});
+
+/* PDF(s): uno o varios estados de cuenta, de cualquier banco. Cada uno se lee en el servidor como en la Pestaña 1. */
+document.getElementById('tesUploadPdfBtn').addEventListener('click', () => document.getElementById('tesPdfInput').click());
+document.getElementById('tesPdfInput').addEventListener('change', async (e) => {
+  const lista = Array.from(e.target.files || []);
+  e.target.value = '';
+  await tesSubirPdfs(lista);
+});
+async function tesSubirPdfs(lista){
+  const status = document.getElementById('tesMiosStatus');
+  const archivos = lista.filter(f => /\.pdf$/i.test(f.name));
+  if(!archivos.length){ status.textContent = 'Elige uno o varios PDF de estados de cuenta.'; return; }
+  const log = [];
+  const btn = document.getElementById('tesUploadPdfBtn');
+  btn.disabled = true;
+  for(let i = 0; i < archivos.length; i++){
+    const file = archivos[i];
+    try{
+      status.textContent = log.concat([`Leyendo ${file.name} (${i + 1} de ${archivos.length})…`]).join('\n');
+      const d = await serverProcessFile(file, 'auto', msg => { status.textContent = log.concat([`${file.name}: ${msg}`]).join('\n'); });
+      const res = (d.results || []).map(r => Object.assign({}, r));
+      if(!res.length){ log.push(`⚠ ${file.name}: no encontré movimientos.`); continue; }
+      const cuentaNum = String(d.cuentaBancoNum || '');
+      const cta = ctaBancoCorta(d.cuentaBanco || res[0].cuentaBanco);
+      const det = tesDetectarMoneda(d._textoInicio, file.name, cuentaNum);
+      const id = tesNuevoId();
+      res.forEach(r => { r.moneda = det.m; r._src = id; r._srcNombre = file.name; if(cta) r.cuentaBanco = cta; if(cuentaNum) r.cuentaBancoNum = cuentaNum; });
+      const per = d.periodo && d.periodo.inicio ? `${d.periodo.inicio.yyyy}-${d.periodo.inicio.mm}` : '';
+      const aviso = det.seguro ? '' : (det.via ? `Moneda tomada de ${det.via}: revísala.` : 'No pude saber la moneda: puse Soles. Cámbiala si es de dólares.');
+      const meta = { id, tipo: 'pdf', nombre: file.name, banco: tesBancoLabel(res[0].banco || d.bank), moneda: det.m, cuenta: cuentaNum || cta || '', n: res.length, periodo: per, aviso };
+      tesPonerFuente(meta, res);
+      if(meta.aviso) log.push(`⚠ ${file.name}: ${meta.aviso}`);
+    }catch(err){
+      console.error(err);
+      log.push(err && err.code === 'CANCELLED' ? `${file.name}: cancelado, no se agregó.` : `⚠ ${file.name}: ${(err && err.message) || 'no se pudo leer'}`);
+    }
+  }
+  btn.disabled = false;
+  // lo que salió bien ya se ve en la lista de archivos: el texto de estado solo avisa de lo que hay que revisar
+  tesFuentesCambio(log.length ? log.join('\n') : '');
+}
+
+document.getElementById('tesFuentes').addEventListener('click', e => {
+  const x = e.target.closest('[data-del]');
+  if(x) tesQuitarFuente(x.dataset.del);
+});
+document.getElementById('tesFuentes').addEventListener('keydown', e => {
+  const x = e.target.closest && e.target.closest('[data-del]');
+  if(x && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tesQuitarFuente(x.dataset.del); }
+});
+document.getElementById('tesFuentes').addEventListener('change', e => {
+  const sel = e.target.closest && e.target.closest('select.tes-mon');
+  if(sel) tesCambiarMoneda(sel.dataset.id, sel.value);
 });
 
 document.getElementById('tesUploadMiosBtn').addEventListener('click', () => document.getElementById('tesMiosFileInput').click());
@@ -6554,10 +6787,15 @@ document.getElementById('tesMiosFileInput').addEventListener('change', async (e)
   const status = document.getElementById('tesMiosStatus');
   try{
     const rows = await readExcelFile(file, { pickSheet: true });
-    if(!rows.length){ status.textContent = 'El archivo no tiene filas de datos.'; return; }
-    const headers = Object.keys(rows[0]);
-    tesMovimientos = await mapBankRemote(rows, headers);
-    status.textContent = `${file.name}${sheetNote_(rows)}: ${tesMovimientos.length} movimientos.`;
+    if(!rows.length){ status.textContent = 'El archivo no tiene filas de datos.'; }
+    else {
+      const headers = Object.keys(rows[0]);
+      const movs = await mapBankRemote(rows, headers);
+      const id = tesNuevoId();
+      movs.forEach(m => { m._src = id; m._srcNombre = file.name; });
+      tesPonerFuente({ id, tipo: 'excel', nombre: file.name, banco: tesBancosTxt(movs), moneda: '', cuenta: '', n: movs.length, periodo: '', aviso: '' }, movs);
+      tesFuentesCambio(`${file.name}${sheetNote_(rows)}: ${movs.length} movimientos.`);
+    }
   }catch(err){
     status.textContent = 'Error leyendo el Excel: ' + err.message;
   }
@@ -6595,7 +6833,9 @@ tesFileInput.addEventListener('change', async (e) => {
     if(!rows.length){ status.textContent = 'El archivo no tiene filas de datos.'; return; }
     const headers = Object.keys(rows[0]);
     tesoreriaMovimientos = await mapTesRemote(rows, headers);
-    status.textContent = `${file.name}${sheetNote_(rows)}: ${tesoreriaMovimientos.length} registros de tesorer\u00eda.`;
+    status.textContent = `${file.name}${sheetNote_(rows)}: ${tesoreriaMovimientos.length} registros.`;
+    document.getElementById('tesStep2').classList.toggle('step-done', tesoreriaMovimientos.length > 0);
+    tesProgramarCruce(); scheduleExtSave();
   }catch(err){
     status.textContent = 'Error leyendo el Excel: ' + err.message;
   }
@@ -6625,39 +6865,112 @@ document.getElementById('tesTemplateBtn').addEventListener('click', () => {
 
 document.getElementById('tesCruzarBtn').addEventListener('click', cruzarTesoreria);
 
-function renderTesoreriaTable(){
-  const tbody = document.getElementById('tesBody');
-  tbody.innerHTML = '';
-  const counts = { 'Coincide': 0, 'No coincide': 0 };
-  tesResults.forEach(r => {
-    counts[r.estado] = (counts[r.estado] || 0) + 1;
-    const pillClass = r.estado === 'Coincide' ? 'pill-exacto' : 'pill-sinmatch';
-    const tr = document.createElement('tr');
-    if(r.estado === 'No coincide') tr.classList.add('row-flagged');
-    tr.innerHTML = `
+/* ---------- tabla del cruce ---------- */
+function tesFmt(n){ return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function tesListaVista(){ return tesVista === 'banco' ? misResultados : tesResults; }
+function tesPasaFiltro(r){
+  if(tesFiltroEstado !== 'all' && r.estado !== tesFiltroEstado) return false;
+  if(tesGrupo){
+    if(tesBancoLabel(r.banco) !== tesGrupo.banco || r.moneda !== tesGrupo.moneda) return false;
+    if((computePeriodKeyFromFecha(r.fecha) || '') !== (tesGrupo.periodo || '')) return false;
+  }
+  return true;
+}
+function tesRenderHead(){
+  const b = tesVista === 'banco';
+  const o = b ? 'plantilla' : 'banco';
+  const sufC = b ? ' (plantilla)' : '';
+  document.getElementById('tesHead').innerHTML = `<tr>
+    <th>Fecha</th><th>Descripción</th><th>N° Operación</th><th>Banco</th><th>Moneda</th><th>Abono</th><th>Cargo</th>
+    <th>Estado</th><th>Obs.</th><th>Fecha (${o})</th><th>Descripción (${o})</th><th>N° Operación (${o})</th>
+    <th>Cuenta Contable${sufC}</th><th>Anexo/RUC${sufC}</th><th>Tipo Doc.${sufC}</th><th>N° Doc.${sufC}</th></tr>`;
+}
+function tesObsBtnHtml(k, r){
+  if(!r.motivo) return '';
+  const ok = r.estado === 'Coincide';
+  return `<button type="button" class="tes-obs-btn${ok ? ' ok' : ''}" data-tesobs="${k}" aria-haspopup="dialog" aria-expanded="false" aria-label="Ver el motivo" title="Ver el motivo"><svg class="ico"><use href="#${ok ? 'i-info' : 'i-bell'}"/></svg></button>`;
+}
+function tesFilaHtml(r){
+  const esBanco = tesVista === 'banco';
+  const k = (esBanco ? 's' : 't') + r.idx;
+  const pill = r.estado === 'Coincide' ? 'pill-exacto' : (r.estado === 'Sin comparar' ? 'pill-sincomp' : 'pill-sinmatch');
+  const c = esBanco
+    ? { cc: r.tesCuentaContable, ax: r.tesAnexo, td: r.tesTipoDoc, nd: r.tesNroDoc, f: r.tesFecha, d: r.tesDescripcion, o: r.tesOperacion }
+    : { cc: r.cuentaContable, ax: r.docAnexo, td: r.docTipo, nd: r.docNroDoc, f: r.miFecha, d: r.miDescripcion, o: r.miOperacion };
+  const cls = r.estado === 'No coincide' ? ' class="row-flagged"' : (r.estado === 'Sin comparar' ? ' class="tes-sc"' : '');
+  return `<tr${cls} data-k="${k}">
       <td>${escapeHtml(r.fecha)}</td>
       <td class="desc">${escapeHtml(r.descripcion)}</td>
       <td>${escapeHtml(r.operacion)}</td>
+      <td>${escapeHtml(tesBancoLabel(r.banco))}</td>
+      <td>${escapeHtml(r.moneda)}</td>
       <td class="num col-abono">${escapeHtml(r.abono)}</td>
       <td class="num col-cargo">${escapeHtml(r.cargo)}</td>
-      <td>${escapeHtml(r.moneda)}</td>
-      <td>${escapeHtml(r.cuentaContable)}</td>
-      <td>${escapeHtml(r.docAnexo)}</td>
-      <td>${escapeHtml(r.docTipo)}</td>
-      <td>${escapeHtml(r.docNroDoc)}</td>
-      <td><span class="badge ${pillClass}">${escapeHtml(r.estado)}</span></td>
-      <td>${escapeHtml(r.miFecha)}</td>
-      <td class="desc">${escapeHtml(r.miDescripcion)}</td>
-      <td>${escapeHtml(r.miOperacion)}</td>
-    `;
-    tbody.appendChild(tr);
+      <td><span class="badge ${pill}">${escapeHtml(r.estado)}</span></td>
+      <td>${tesObsBtnHtml(k, r)}</td>
+      <td>${escapeHtml(c.f)}</td>
+      <td class="desc">${escapeHtml(c.d)}</td>
+      <td>${escapeHtml(c.o)}</td>
+      <td>${escapeHtml(c.cc)}</td>
+      <td>${escapeHtml(c.ax)}</td>
+      <td>${escapeHtml(c.td)}</td>
+      <td>${escapeHtml(c.nd)}</td>
+    </tr>`;
+}
+function tesCuenta(lista){
+  const c = { 'Coincide': 0, 'No coincide': 0, 'Sin comparar': 0 };
+  lista.forEach(r => { c[r.estado] = (c[r.estado] || 0) + 1; });
+  return c;
+}
+function tesRenderResumen(){
+  const box = document.getElementById('tesResumenBox'), body = document.getElementById('tesResumenBody');
+  if(!box || !body) return;
+  if(!tesResumen.length){ box.hidden = true; body.innerHTML = ''; return; }
+  box.hidden = false;
+  body.innerHTML = tesResumen.map((g, i) => {
+    const on = tesGrupo && tesGrupo.banco === g.banco && tesGrupo.moneda === g.moneda && (tesGrupo.periodo || '') === (g.periodo || '');
+    const pill = g.estado === 'Cuadra' ? 'pill-exacto' : (g.estado === 'Con diferencias' ? 'pill-sinmatch' : 'pill-sincomp');
+    const dif = (v) => Math.abs(v) >= 0.005 ? ' dif' : '';
+    const bell = g.nota ? `<button type="button" class="tes-obs-btn" data-tesobs="g${i}" aria-haspopup="dialog" aria-expanded="false" aria-label="Ver la nota de este grupo" title="Ver la nota"><svg class="ico"><use href="#i-bell"/></svg></button>` : '';
+    return `<tr data-g="${i}"${on ? ' class="on"' : ''} tabindex="0" title="Clic para ver solo este grupo">
+      <td>${escapeHtml(g.banco)}</td><td>${tesMonLabel(g.moneda)}</td><td>${escapeHtml(g.periodoTxt)}</td>
+      <td><span class="badge ${pill}">${escapeHtml(g.estado)}</span>${bell}</td>
+      <td class="num">${g.plantillaN} / ${g.bancoN}</td>
+      <td class="num">${tesFmt(g.plantillaCargos)}</td><td class="num">${tesFmt(g.bancoCargos)}</td><td class="num${dif(g.difCargos)}">${tesFmt(g.difCargos)}</td>
+      <td class="num">${tesFmt(g.plantillaAbonos)}</td><td class="num">${tesFmt(g.bancoAbonos)}</td><td class="num${dif(g.difAbonos)}">${tesFmt(g.difAbonos)}</td>
+      <td class="num">${g.coinciden}</td><td class="num">${g.soloPlantilla}</td><td class="num">${g.soloBanco}</td></tr>`;
+  }).join('');
+}
+function renderTesoreriaTable(){
+  tesObsClose(false);
+  tesRenderHead();
+  const lista = tesListaVista();
+  const tbody = document.getElementById('tesBody');
+  const vis = lista.filter(tesPasaFiltro);
+  tbody.innerHTML = vis.map(tesFilaHtml).join('');
+  const hay = tesResults.length > 0;
+  const em = document.getElementById('tesEmptyMsg');
+  em.style.display = vis.length ? 'none' : 'block';
+  em.textContent = hay ? 'Ningún registro con este filtro.' : 'Sube los estados de cuenta (PDF) y la plantilla llenada, luego presiona "Hacer el cruce".';
+  const c = tesCuenta(lista);
+  document.getElementById('tesRowCount').textContent = tesVista === 'banco' ? `${lista.length} movimientos del estado de cuenta` : `${lista.length} registros de la plantilla`;
+  const pills = { tesCountCoincide: ['Coinciden', 'Coincide'], tesCountNoCoincide: ['No coinciden', 'No coincide'], tesCountSinComparar: ['Sin comparar', 'Sin comparar'] };
+  Object.keys(pills).forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = `${pills[id][0]}: ${c[pills[id][1]] || 0}`;
+    el.classList.toggle('on', tesFiltroEstado === pills[id][1]);
   });
-  document.getElementById('tesEmptyMsg').style.display = tesResults.length ? 'none' : 'block';
-  document.getElementById('tesRowCount').textContent = `${tesResults.length} registros de tesorer\u00eda`;
-  document.getElementById('tesCountCoincide').textContent = `Coinciden: ${counts['Coincide'] || 0}`;
-  document.getElementById('tesCountNoCoincide').textContent = `No coinciden: ${counts['No coincide'] || 0}`;
-  const miosSinCorresponder = misResultados.filter(r => r.estado === 'No coincide').length;
-  document.getElementById('tesCountMiosSinCorresponder').textContent = `Mis movimientos sin corresponder: ${miosSinCorresponder}`;
+  document.getElementById('tesCountSinComparar').style.display = (c['Sin comparar'] || tesFiltroEstado === 'Sin comparar') ? '' : 'none';
+  // la vista (plantilla / estado de cuenta) lleva cuántos registros no cuadran en cada lista
+  const nTes = tesResults.filter(r => r.estado === 'No coincide').length, nMis = misResultados.filter(r => r.estado === 'No coincide').length;
+  const vp = document.getElementById('tesVistaPlantilla'), vb = document.getElementById('tesVistaBanco');
+  vp.textContent = hay ? `Plantilla · ${nTes} sin cuadrar` : 'Plantilla';
+  vb.textContent = hay ? `Estado de cuenta · ${nMis} sin cuadrar` : 'Estado de cuenta';
+  vp.classList.toggle('on', tesVista === 'plantilla'); vb.classList.toggle('on', tesVista === 'banco');
+  const chip = document.getElementById('tesGrupoChip');
+  chip.hidden = !tesGrupo;
+  if(tesGrupo) document.getElementById('tesGrupoTxt').textContent = `${tesGrupo.banco} · ${tesMonLabel(tesGrupo.moneda)} · ${tesGrupo.periodo ? ymLabel(tesGrupo.periodo) : 'sin fecha'}`;
+  tesRenderResumen();
   document.getElementById('tesExportBtn').disabled = tesResults.length === 0;
   applyTesFilter();
   updateTabBadges(); scheduleExtSave();
@@ -6671,50 +6984,159 @@ function applyTesFilter(){
   if(!input) return;
   const q = input.value.trim().toLowerCase();
   const tbody = document.getElementById('tesBody');
-  let visibles = 0;
+  let visibles = 0, total = 0;
   tbody.querySelectorAll('tr').forEach(tr => {
+    total++;
     const match = !q || tr.textContent.toLowerCase().includes(q);
     tr.style.display = match ? '' : 'none';
     if(match) visibles++;
   });
   const counterEl = document.getElementById('tesSearchCount');
-  if(counterEl) counterEl.textContent = q ? `${visibles} de ${tesResults.length}` : '';
+  if(counterEl) counterEl.textContent = q ? `${visibles} de ${total}` : '';
 }
 
+/* ---------- observación (motivo) de cada fila: detrás de la campana, nunca escrita en la tabla ---------- */
+function tesObsRec(k){
+  const t = k[0], n = parseInt(k.slice(1), 10);
+  if(t === 't') return { r: tesResults[n], lado: 'plantilla', otro: misResultados };
+  if(t === 's') return { r: misResultados[n], lado: 'estado de cuenta', otro: tesResults };
+  if(t === 'g') return { g: tesResumen[n] };
+  return {};
+}
+function tesObsBtnOf(k){
+  return Array.from(document.querySelectorAll('button[data-tesobs]')).find(b => b.dataset.tesobs === k) || null;
+}
+function tesObsFill(k){
+  const p = diaObsPopEl();
+  const o = tesObsRec(k);
+  let cab, items = [];
+  if(o.g){
+    cab = `${o.g.banco} · ${tesMonLabel(o.g.moneda)} · ${o.g.periodoTxt}`;
+    items.push({ n: 'warn', t: o.g.nota });
+  } else if(o.r){
+    const r = o.r;
+    cab = `${r.fecha || ''} · ${r.descripcion || ''}`;
+    items.push({ n: r.estado === 'Coincide' ? 'info' : 'warn', t: r.motivo });
+    const rel = r.probIdx >= 0 && o.otro ? o.otro[r.probIdx] : null;
+    if(rel){
+      const imp = rel.cargo ? 'Cargo ' + rel.cargo : 'Abono ' + rel.abono;
+      items.push({ n: 'info', t: `Relacionado (${k[0] === 't' ? 'estado de cuenta' : 'plantilla'}): ${rel.fecha} · ${rel.descripcion} · ${imp}${rel.operacion ? ' · N° op. ' + rel.operacion : ''}${rel.fuente ? ' · ' + rel.fuente : ''}` });
+    }
+    if(r.estado === 'Coincide' && (r.miFuente || r.fuente)) items.push({ n: 'info', t: 'Estado de cuenta: ' + (r.miFuente || r.fuente) });
+  }
+  p.setAttribute('aria-label', 'Motivo de la diferencia');
+  p.innerHTML = `<div class="dop-h"><b>Motivo</b><span class="dop-d" title="${escapeHtml(cab || '')}">${escapeHtml(cab || '')}</span><button type="button" class="dop-x" aria-label="Cerrar">✕</button></div>`
+    + `<ul class="dop-l">${items.filter(x => x.t).map(x => `<li><svg class="ico"><use href="#${x.n === 'info' ? 'i-info' : 'i-warn'}"/></svg><span>${escapeHtml(x.t)}</span></li>`).join('')}</ul>`;
+}
+function tesObsClose(focusBack){
+  const k = tesObsOpenK; tesObsOpenK = null;
+  let otroAbierto = false;
+  try{ otroAbierto = !!diaObsOpenId || cgObsOpenI != null; }catch(e){}
+  if(!otroAbierto){ const p = document.getElementById('diaObsPop'); if(p) p.hidden = true; }
+  document.querySelectorAll('button[data-tesobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if(focusBack && k != null){ const b = tesObsBtnOf(k); if(b) b.focus(); }
+}
+function tesObsOpen(k, btn){
+  const o = tesObsRec(k);
+  if(!((o.r && o.r.motivo) || (o.g && o.g.nota))){ tesObsClose(false); return; }
+  if(diaObsOpenId) diaObsClose(false);
+  if(cgObsOpenI != null) cgObsClose(false);
+  document.querySelectorAll('button[data-tesobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  tesObsOpenK = k;
+  tesObsFill(k);
+  btn.setAttribute('aria-expanded', 'true');
+  diaObsPlace(btn);
+  diaObsPopEl().focus({ preventScroll: true });
+}
+function tesObsToggle(k, btn){
+  if(tesObsOpenK === k){ tesObsClose(true); return; }
+  tesObsOpen(k, btn);
+}
+/* Al desplazar la tabla la ventanita sigue a su campana; si la campana sale de la vista, se cierra. */
+function tesObsRefresh(){
+  if(tesObsOpenK == null) return;
+  const btn = tesObsBtnOf(tesObsOpenK);
+  if(!btn || btn.offsetParent === null){ tesObsClose(false); return; }
+  const wrap = btn.closest('.tablewrap') || btn.closest('.tes-reswrap');
+  if(wrap){
+    const b = btn.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    if(b.bottom < w.top + 24 || b.top > w.bottom || b.right < w.left || b.left > w.right){ tesObsClose(false); return; }
+  }
+  diaObsPlace(btn);
+}
+document.getElementById('tab-tesoreria').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tesobs]');
+  if(b){ tesObsToggle(b.dataset.tesobs, b); return; }
+  const tr = e.target.closest('#tesResumenBody tr[data-g]');
+  if(tr){
+    const g = tesResumen[parseInt(tr.dataset.g, 10)];
+    if(!g) return;
+    const igual = tesGrupo && tesGrupo.banco === g.banco && tesGrupo.moneda === g.moneda && (tesGrupo.periodo || '') === (g.periodo || '');
+    tesGrupo = igual ? null : { banco: g.banco, moneda: g.moneda, periodo: g.periodo || '' };
+    renderTesoreriaTable();
+  }
+});
+document.getElementById('tesResumenBody').addEventListener('keydown', e => {
+  const tr = e.target.closest && e.target.closest('tr[data-g]');
+  if(tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tr.click(); }
+});
+document.getElementById('tesGrupoX').addEventListener('click', () => { tesGrupo = null; renderTesoreriaTable(); });
+['tesCountCoincide', 'tesCountNoCoincide', 'tesCountSinComparar'].forEach(id => {
+  const el = document.getElementById(id);
+  const alternar = () => { tesFiltroEstado = tesFiltroEstado === el.dataset.f ? 'all' : el.dataset.f; renderTesoreriaTable(); };
+  el.addEventListener('click', alternar);
+  el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternar(); } });
+});
+document.getElementById('tesVistaSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if(!b || b.dataset.v === tesVista) return;
+  tesVista = b.dataset.v;
+  renderTesoreriaTable();
+});
+
+/* ---------- exportar ---------- */
 document.getElementById('tesExportBtn').addEventListener('click', () => {
-  // Hoja 1 (principal): TODOS mis movimientos reales, en el mismo formato est\u00e1ndar que usan
-  // las dem\u00e1s pesta\u00f1as (Fecha..N\u00b0 Doc.), con columnas extra DESPU\u00c9S del encabezado est\u00e1ndar
-  // para el resultado del cruce -- as\u00ed ves de un vistazo cu\u00e1les de TUS movimientos (el
-  // estado de cuenta real) le faltan a Tesorer\u00eda, que es lo que necesitas para empezar a
-  // buscarlos. Cuando hay match, tambi\u00e9n se muestra la clasificaci\u00f3n contable que TESORER\u00cdA
-  // haya informado para ese mismo registro (si su archivo la trae), para comparar contra la tuya.
+  // Hoja «Resumen»: por banco, moneda y mes (lo que cuadra y lo que no).
+  const resumenHoja = tesResumen.map(g => ({
+    Banco: g.banco, Moneda: tesMonLabel(g.moneda), Mes: g.periodoTxt,
+    'Registros plantilla': g.plantillaN, 'Cargos plantilla': g.plantillaCargos, 'Abonos plantilla': g.plantillaAbonos,
+    'Movimientos estado de cuenta': g.bancoN, 'Cargos estado de cuenta': g.bancoCargos, 'Abonos estado de cuenta': g.bancoAbonos,
+    'Dif. cargos': g.difCargos, 'Dif. abonos': g.difAbonos,
+    Coinciden: g.coinciden, 'Solo plantilla': g.soloPlantilla, 'Solo estado de cuenta': g.soloBanco,
+    'Sin comparar (plantilla)': g.sinCompararPlantilla, 'Sin comparar (estado de cuenta)': g.sinCompararBanco,
+    Resultado: g.estado, Nota: g.nota || ''
+  }));
+
+  // Hoja «Mis Movimientos»: TODOS los movimientos del estado de cuenta (lo real), en el formato estándar, con el resultado del cruce
+  // y, cuando calzan, lo que la plantilla tiene para ese mismo movimiento (incluida su clasificación contable).
   const misMovimientosHoja = misResultados.map(r => ({
-    Fecha: r.fecha, Descripci\u00f3n: r.descripcion, 'N\u00b0 Operaci\u00f3n': r.operacion,
+    Fecha: r.fecha, Descripción: r.descripcion, 'N° Operación': r.operacion,
     Abono: r.abono ? parseFloat(r.abono) : '', Cargo: r.cargo ? parseFloat(r.cargo) : '',
     Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda, 'Cuenta Bancaria': r.cuentaBanco || '',
-    'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N\u00b0 Doc.': r.docNroDoc,
-    Estado: r.estado, 'Fecha (tesorer\u00eda)': r.tesFecha, 'Descripci\u00f3n (tesorer\u00eda)': r.tesDescripcion, 'N\u00b0 Operaci\u00f3n (tesorer\u00eda)': r.tesOperacion,
-    'Cuenta Contable (tesorer\u00eda)': r.tesCuentaContable, 'Anexo/RUC (tesorer\u00eda)': r.tesAnexo, 'Tipo Doc. (tesorer\u00eda)': r.tesTipoDoc, 'N\u00b0 Doc. (tesorer\u00eda)': r.tesNroDoc
+    'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N° Doc.': r.docNroDoc,
+    Estado: r.estado, 'Fecha (plantilla)': r.tesFecha, 'Descripción (plantilla)': r.tesDescripcion, 'N° Operación (plantilla)': r.tesOperacion,
+    'Cuenta Contable (plantilla)': r.tesCuentaContable, 'Anexo/RUC (plantilla)': r.tesAnexo, 'Tipo Doc. (plantilla)': r.tesTipoDoc, 'N° Doc. (plantilla)': r.tesNroDoc,
+    Archivo: r.fuente || '', Observación: r.motivo || ''
   }));
 
-  // Hoja 2 (secundaria): registros de Tesorer\u00eda que NO encontraron ning\u00fan movimiento real
-  // -- estos son los que probablemente est\u00e9n mal (doble digitaci\u00f3n u otro error de su lado).
-  // Usa el mismo formato est\u00e1ndar completo, incluyendo la clasificaci\u00f3n contable que
-  // Tesorer\u00eda haya informado en su propio archivo, por si ayuda a identificar el error.
-  const tesoreriaSinCorresponder = tesResults.filter(r => r.estado === 'No coincide').map(r => ({
-    Fecha: r.fecha, Descripci\u00f3n: r.descripcion, 'N\u00b0 Operaci\u00f3n': r.operacion,
+  // Hoja «Tesoreria - Sin Corresponder»: registros de la plantilla que NO calzaron con ningún movimiento real (doble digitación, importe mal escrito…).
+  const filaTes = (r) => ({
+    Fecha: r.fecha, Descripción: r.descripcion, 'N° Operación': r.operacion,
     Abono: r.abono ? parseFloat(r.abono) : '', Cargo: r.cargo ? parseFloat(r.cargo) : '',
     Saldo: r.saldo ? parseFloat(r.saldo) : '', Banco: r.banco, Moneda: r.moneda,
-    'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N\u00b0 Doc.': r.docNroDoc
-  }));
+    'Cuenta Contable': r.cuentaContable, 'Anexo/RUC': r.docAnexo, 'Tipo Doc.': r.docTipo, 'N° Doc.': r.docNroDoc,
+    Estado: r.estado, Observación: r.motivo || '',
+    'Fecha (estado de cuenta)': r.miFecha, 'Descripción (estado de cuenta)': r.miDescripcion, 'N° Operación (estado de cuenta)': r.miOperacion
+  });
+  const tesoreriaSinCorresponder = tesResults.filter(r => r.estado === 'No coincide').map(filaTes);
+  const plantillaTodo = tesResults.map(filaTes);
 
   const wb = XLSX.utils.book_new();
-  const ws1 = XLSX.utils.json_to_sheet(misMovimientosHoja);
-  ws1['!cols'] = [{wch:12},{wch:35},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:14},{wch:16},{wch:12},{wch:10},{wch:12},{wch:14},{wch:35},{wch:14},{wch:16},{wch:16},{wch:12},{wch:12}];
-  const ws2 = XLSX.utils.json_to_sheet(tesoreriaSinCorresponder);
-  ws2['!cols'] = [{wch:12},{wch:35},{wch:14},{wch:12},{wch:12},{wch:14},{wch:14},{wch:9},{wch:14},{wch:16},{wch:12},{wch:10}];
-  XLSX.utils.book_append_sheet(wb, ws1, 'Mis Movimientos');
-  XLSX.utils.book_append_sheet(wb, ws2, 'Tesoreria - Sin Corresponder');
+  const add = (rows, name, cols) => { const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = cols.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add(resumenHoja, 'Resumen', [16,10,18,10,14,14,12,14,14,12,12,10,10,12,12,14,18,70]);
+  add(misMovimientosHoja, 'Mis Movimientos', [12,35,14,12,12,14,9,9,14,14,14,16,12,10,12,14,35,14,16,16,12,12,28,80]);
+  add(tesoreriaSinCorresponder, 'Tesoreria - Sin Corresponder', [12,35,14,12,12,14,9,9,14,16,12,16,13,80,14,35,14]);
+  add(plantillaTodo, 'Plantilla (todo)', [12,35,14,12,12,14,9,9,14,16,12,16,13,80,14,35,14]);
   const today = new Date().toISOString().slice(0,10);
   XLSX.writeFile(wb, `cruce_tesoreria_${today}.xlsx`);
 });
@@ -6997,7 +7419,7 @@ function resetWorkingData(){
   files = []; fileCuenta.clear(); movements = []; periodVerifications = {}; processedFileNames = new Set();
   pdMovements = []; pendingDocs = []; pendingDocsHeaders = []; pendingDocsRaw = []; pdResults = [];
   cgMovements = []; cgRows = []; cgFilter = 'all';
-  tesMovimientos = []; tesoreriaMovimientos = []; tesResults = []; misResultados = [];
+  tesReset();
   fxDocs = []; fxRows = []; fxAsientos = []; fxAvisos = []; fxCorte = ''; fxEmpresa = ''; fxFilter = 'sug'; fxView = 'docs'; fxStale = false;
   diaReset();
   movFilter = { quick: 'all', period: null, rows: null, rowsLabel: '' };
@@ -7031,8 +7453,9 @@ function renderTab3(){
   cgPreviewRender();
 }
 function renderTab4(){
-  document.getElementById('tesMiosStatus').textContent = tesMovimientos.length ? `${tesMovimientos.length} movimientos.` : 'Sin movimientos cargados aún.';
-  document.getElementById('tesFileStatus').textContent = tesoreriaMovimientos.length ? `${tesoreriaMovimientos.length} registros de tesorería.` : '';
+  tesRenderFuentes();
+  tesActualizarEstados();
+  document.getElementById('tesFileStatus').textContent = tesoreriaMovimientos.length ? `${tesoreriaMovimientos.length} registros.` : '';
   document.getElementById('tesStep1').classList.toggle('step-done', tesMovimientos.length > 0);
   document.getElementById('tesStep2').classList.toggle('step-done', tesoreriaMovimientos.length > 0);
   renderTesoreriaTable();
@@ -7529,6 +7952,8 @@ let diaView6 = 'mov', diaViewRep = 'panel';   // la última vista de cada módul
 let diaMon = 'PEN';
 let diaBanco = 'all';
 let diaPeriodo = 'all';
+let diaPeriodoHasta = '';   // v1.7.26: '' = solo el período elegido; 'aaaa-mm' = rango de meses desde diaPeriodo hasta este mes
+let diaGenPeriodo = '';     // período con el que se generó el último asiento (para avisar si cambió)
 let diaPanelMode = 'graf';  // graf | tabla
 let diaFilt = { q: '', cat: 'all', sign: '', est: 'all', ids: null, idsLabel: '', dia: '' };
 let diaLimit = 300;
@@ -7637,8 +8062,47 @@ function diaPeriodoRange(all){
     return [t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(), mx];
   }
   const m = /^(\d{4})-(\d{2})$/.exec(diaPeriodo);
-  if(m) return [(+m[1]) * 10000 + (+m[2]) * 100 + 1, (+m[1]) * 10000 + (+m[2]) * 100 + 31];
+  if(m){
+    const ini = (+m[1]) * 10000 + (+m[2]) * 100;
+    let fin = ini;
+    const h = /^(\d{4})-(\d{2})$/.exec(diaPeriodoHasta);
+    if(h){ const k2 = (+h[1]) * 10000 + (+h[2]) * 100; if(k2 > fin) fin = k2; }       // rango: del primer día del mes «desde» al último del mes «hasta»
+    return [ini + 1, fin + 31];
+  }
   return null;
+}
+/* v1.7.26 · el período (un mes o un rango de meses) manda sobre lo que se ve, lo que se descarga y lo que se genera */
+const diaIsYM = v => /^\d{4}-\d{2}$/.test(String(v || ''));
+const diaYMtxt = ym => { const p = String(ym).split('-'); return DIA_MESES[+p[1] - 1].replace(/^./, c => c.toUpperCase()) + ' ' + p[0]; };
+function diaMonthsList(){
+  return Array.from(new Set(diaEff().filter(m => !m.omit && m.fecha).map(m => m.fecha.slice(6) + '-' + m.fecha.slice(3, 5)))).sort();
+}
+function diaEnPeriodo(list){
+  const rg = diaPeriodoRange(diaEff().filter(m => !m.omit));
+  if(!rg) return list;
+  return list.filter(m => { const k = diaKey(m.fecha); return k >= rg[0] && k <= rg[1]; });
+}
+function diaPeriodoLabel(){
+  if(diaPeriodo === 'all') return 'Todo el período';
+  if(diaPeriodo === 'ultimo') return 'Último día con movimientos';
+  if(diaPeriodo === 'sem') return 'Últimos 7 días';
+  if(!diaIsYM(diaPeriodo)) return 'Todo el período';
+  return diaIsYM(diaPeriodoHasta) && diaPeriodoHasta > diaPeriodo ? diaYMtxt(diaPeriodo) + ' a ' + diaYMtxt(diaPeriodoHasta) : diaYMtxt(diaPeriodo);
+}
+/* trozo corto para el nombre de los archivos que se descargan */
+function diaRangoToggle(){
+  const yms = diaMonthsList(); if(yms.length < 2) return;
+  if(diaIsYM(diaPeriodo) && diaPeriodoHasta){ diaPeriodoHasta = ''; }          // apagar: vuelve a solo el mes de inicio
+  else {
+    if(!diaIsYM(diaPeriodo)) diaPeriodo = yms[0];                              // desde «Todo», «Último día»…: empieza en el primer mes con datos
+    diaPeriodoHasta = yms[yms.length - 1];                                     // y llega hasta el último mes con datos
+    if(diaPeriodoHasta < diaPeriodo) diaPeriodoHasta = diaPeriodo;
+  }
+  diaLimit = 300; renderTab6(); scheduleExtSave();
+}
+function diaPeriodoTag(){
+  if(!diaIsYM(diaPeriodo)) return '';
+  return diaIsYM(diaPeriodoHasta) && diaPeriodoHasta > diaPeriodo ? diaPeriodo + '_a_' + diaPeriodoHasta : diaPeriodo;
 }
 function diaScope(){
   const all = diaEff().filter(m => !m.omit);
@@ -7828,18 +8292,35 @@ async function diaIngest(list, opts){
   }
   st.textContent = (added ? `${added} descarga${added === 1 ? '' : 's'} agregada${added === 1 ? '' : 's'}.` : 'No se agregó ninguna descarga.') + (msgs.length ? '\n' + msgs.join('\n') : '');
   if(added){
-    diaPeriodo = 'all'; await diaRemerge();
+    diaPeriodo = 'all'; diaPeriodoHasta = ''; await diaRemerge();
     const pl = diaPlantillaAplicar();
+    const vista = diaPeriodoAlSubir(addedIds);
     if(pl.n || pl.bloq){ renderTab6(); diaRevalidateSoon(); scheduleExtSave(); }
     const mf = new Map(((diaMerged && diaMerged.files) || []).map(f => [f.id, f]));
     const lines = addedIds.map(fid => { const f = diaFiles.find(x => x.id === fid), s = mf.get(fid); return (f && s) ? `${f.name}: ${s.nuevos} movimiento(s) nuevo(s); ${s.duplicados} ya estaban y no se repitieron.` : ''; }).filter(Boolean);
     const nT = diaMerged ? diaEff().filter(m => m.tarde).length : 0;
     if(pl.n) lines.push('De la plantilla se cargó la cuenta, el comprobante, el anexo y los importes en ' + pl.n + ' movimiento(s).');
     if(pl.bloq) lines.push(pl.bloq + ' movimiento(s) de la plantilla están en un día cerrado: se cargaron, pero no se les escribió la cuenta ni el comprobante.');
+    if(vista) lines.push('La vista quedó en «' + vista + '», donde cayeron los movimientos nuevos. Cambia el período en la barra de arriba cuando quieras.');
     st.textContent += '\n' + lines.join('\n') + '\nLo que ya identificaste no se tocó.' + (diaMerged && diaMerged.dedup ? `\n${diaMerged.dedup} movimiento(s) eran la misma operación que otro (otra fecha, otra descarga): se contaron una sola vez. Los ves en «Estado › Eliminados o excluidos».` : '') + (nT ? `\n⚠ ${nT} movimiento(s) son de días que ya cerraste: míralos en «Nuevo tras el cierre».` : '');
   }
   else renderTab6();
   return added;
+}
+
+/* v1.7.26 · después de subir descargas, la vista se pone en los meses de esas descargas (un mes o un rango): lo que se descarga y se genera parte de ahí.
+   Si todo el trabajo es de un solo mes, o las descargas cubren todos los meses, queda «Todo el período». Devuelve el texto del período o '' si no cambió. */
+function diaPeriodoAlSubir(addedIds){
+  const ids = new Set(addedIds || []);
+  if(!ids.size || !diaMerged) return '';
+  const todos = diaMonthsList();
+  if(todos.length < 2) return '';
+  const mios = Array.from(new Set(diaEff().filter(m => !m.omit && m.fecha && (m.fuentes || []).some(f => ids.has(f))).map(m => m.fecha.slice(6) + '-' + m.fecha.slice(3, 5)))).sort();
+  if(!mios.length) return '';
+  const a = mios[0], b = mios[mios.length - 1];
+  if(a === todos[0] && b === todos[todos.length - 1]) return '';
+  diaPeriodo = a; diaPeriodoHasta = b > a ? b : '';
+  return diaPeriodoLabel();
 }
 
 /* ---------------- unir las descargas (servidor) ---------------- */
@@ -8160,7 +8641,7 @@ function renderDiaSaveStat(){
 /* ---- cierre del día ---- */
 function diaCierreFechas(){
   const set = new Set();
-  diaEff().forEach(m => { if(m.fecha) set.add(m.fecha); });
+  diaEnPeriodo(diaEff()).forEach(m => { if(m.fecha) set.add(m.fecha); });
   return Array.from(set).sort((a, b) => diaKey(b) - diaKey(a));
 }
 function diaCierreResumen(){
@@ -8184,6 +8665,8 @@ function diaCierreOpen(){
   const dlg = dEl('ciDlg'); if(!dlg || !dlg.showModal) return;
   if(!diaMerged){ toast('Primero carga las descargas del banco.', 'warn'); return; }
   const fechas = diaCierreFechas();
+  if(!fechas.length){ toast('No hay movimientos en «' + diaPeriodoLabel() + '». Cambia el período en la barra de arriba.', 'warn'); return; }
+  dEl('ciPerHint').textContent = diaPeriodoRange(diaEff().filter(m => !m.omit)) ? '(días de «' + diaPeriodoLabel() + '»)' : '';
   dEl('ciFecha').innerHTML = fechas.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
   dEl('ciDescarga').checked = !diaBak.handle;
   dEl('ciDescargaWrap').hidden = !!diaBak.handle;
@@ -10416,7 +10899,10 @@ function diaPeriodOptions(){
   const yms = Array.from(new Set(act.map(m => m.fecha.slice(6) + '-' + m.fecha.slice(3, 5)))).sort();
   const opts = [['all', 'Todo el período']];
   if(act.length){ opts.push(['ultimo', 'Último día con movimientos']); opts.push(['sem', 'Últimos 7 días']); }
-  if(yms.length > 1 || (yms.length === 1)) yms.forEach(ym => { const p = ym.split('-'); opts.push([ym, DIA_MESES[+p[1] - 1].replace(/^./, c => c.toUpperCase()) + ' ' + p[0]]); });
+  // «· cerrado» cuando todos los movimientos del mes ya tienen candado: así se distingue el mes que ya no se toca
+  const L = diaLocks(), tot = new Map(), bloq = new Map();
+  act.forEach(m => { const ym = m.fecha.slice(6) + '-' + m.fecha.slice(3, 5); tot.set(ym, (tot.get(ym) || 0) + 1); if(L.locked.has(m.id)) bloq.set(ym, (bloq.get(ym) || 0) + 1); });
+  yms.forEach(ym => opts.push([ym, diaYMtxt(ym) + (tot.get(ym) && bloq.get(ym) === tot.get(ym) ? ' · cerrado' : '')]));
   return opts;
 }
 function diaFillSelect(sel, opts, cur){
@@ -10432,9 +10918,15 @@ function diaSaldoBancos(){
   const arr = Array.from(last.values());
   return { total: arr.reduce((s, f) => s + diaCents(f.saldo), 0) / 100, files: arr };
 }
+/* v1.7.26 · una alerta cuenta para el período si toca algún movimiento de él (o si no apunta a movimientos: es de la descarga completa) */
+function diaAlertasEnPeriodo(lista){
+  if(!diaPeriodoRange(diaEff().filter(m => !m.omit))) return lista;
+  const ids = new Set(diaEnPeriodo(diaEff()).map(m => m.id));
+  return lista.filter(a => !(a.ids || []).length || a.ids.some(id => ids.has(id)));
+}
 function diaReviewCounts(){
-  const eff = diaEff().filter(m => !m.omit);
-  const alertas = ((diaMerged && diaMerged.alertas) || []).filter(a => a.nivel !== 'info' && !diaAck[diaAlertKey(a)]);
+  const eff = diaEnPeriodo(diaEff().filter(m => !m.omit));
+  const alertas = diaAlertasEnPeriodo((diaMerged && diaMerged.alertas) || []).filter(a => a.nivel !== 'info' && !diaAck[diaAlertKey(a)]);
   const sinclas = eff.filter(m => m.catEff === 'sinclas').length;
   const obs = eff.filter(m => m.val && (m.val.nivel === 'warn' || m.val.nivel === 'bad')).length;
   const bad = alertas.some(a => a.nivel === 'bad') || eff.some(m => m.val && m.val.nivel === 'bad');
@@ -10474,6 +10966,11 @@ function renderDiaScope(){
   const has = !!diaMerged;
   const act = has ? diaEff().filter(m => !m.omit) : [];
   const bancos = Array.from(new Set(act.map(m => m.banco))).sort();
+  if(has){
+    if(!diaPeriodOptions().some(o => o[0] === diaPeriodo)) diaPeriodo = 'all';
+    if(!diaIsYM(diaPeriodo) || (diaPeriodoHasta && !diaMonthsList().includes(diaPeriodoHasta))) diaPeriodoHasta = '';
+    else if(diaPeriodoHasta && diaPeriodoHasta < diaPeriodo) diaPeriodoHasta = diaPeriodo;
+  }
   [['dia', false], ['rep', true]].forEach(([p, isRep]) => {
     const py = isRep && diaViewRep === 'flujo' && proyFlowMode === 'proy';     // la proyección se hace en una moneda a la vez
     const bar = dEl(p + 'ScopeBar'); if(!bar) return;
@@ -10487,12 +10984,20 @@ function renderDiaScope(){
     });
     dEl(p + 'PeriodoSel').hidden = py;
     dEl(p + 'SaldosBtn').hidden = py;
-    if(py){ dEl(p + 'BancoSel').hidden = true; return; }
+    if(py){ dEl(p + 'BancoSel').hidden = true; if(dEl(p + 'RangoBtn')) dEl(p + 'RangoBtn').hidden = true; if(dEl(p + 'HastaWrap')) dEl(p + 'HastaWrap').hidden = true; return; }
     diaFillSelect(dEl(p + 'BancoSel'), [['all', 'Todos los bancos']].concat(bancos.map(b => [b, b])), diaBanco);
     dEl(p + 'BancoSel').hidden = bancos.length < 2;
     diaFillSelect(dEl(p + 'PeriodoSel'), diaPeriodOptions(), diaPeriodo);
+    // rango de períodos: botón «Rango» (solo si hay 2 meses o más) y, activado, el «hasta»
+    const yms = diaMonthsList(), rango = diaIsYM(diaPeriodo) && !!diaPeriodoHasta;
+    const rb = dEl(p + 'RangoBtn');
+    if(rb){ rb.hidden = yms.length < 2; rb.setAttribute('aria-pressed', rango ? 'true' : 'false'); }
+    const hw = dEl(p + 'HastaWrap');
+    if(hw){
+      hw.hidden = !(rango && yms.length >= 2);
+      if(!hw.hidden) diaFillSelect(dEl(p + 'PeriodoHastaSel'), diaPeriodOptions().filter(o => diaIsYM(o[0]) && o[0] >= diaPeriodo), diaPeriodoHasta);
+    }
   });
-  if(has && !diaPeriodOptions().some(o => o[0] === diaPeriodo)) diaPeriodo = 'all';
 }
 function renderDiaFiles(){
   const box = dEl('diaFileCards');
@@ -10556,6 +11061,15 @@ function renderDiaLeft(){
   ['diaXlsxBtn', 'diaToTab2Btn', 'diaToTab3Btn', 'diaGenBtn'].forEach(id => { dEl(id).disabled = !hasMerged; });
   dEl('diaSaveBtn').disabled = !(hasMerged || proy.items.length > 0);
   dEl('diaCloseBtn').disabled = !hasMerged;
+  const sn = dEl('diaScopeNote');
+  if(sn){
+    if(!hasMerged){ sn.innerHTML = ''; }
+    else {
+      const nP = diaMovsForExport().length;
+      sn.innerHTML = `Descargar Excel, Generar asiento y «A la Pestaña 2/3» usan: <b>${escapeHtml(diaPeriodoLabel())}</b> · ${nP.toLocaleString('en-US')} movimiento${nP === 1 ? '' : 's'}.`;
+    }
+  }
+  diaAsientoPeriodoCheck();
   const a = eff.filter(m => m.auto);
   if(!a.length && !dEl('diaCrossResumen').dataset.keep) dEl('diaCrossResumen').innerHTML = '';
   renderDiaFiles();
@@ -10602,7 +11116,7 @@ function renderTab6(){
   renderDiaCierreBar();
   renderDiaScope();
   const rc = has ? diaReviewCounts() : { alertas: 0 };
-  dEl('diaNMov').textContent = has ? diaEff().filter(m => !m.omit).length.toLocaleString('en-US') : '';
+  dEl('diaNMov').textContent = has ? diaEnPeriodo(diaEff().filter(m => !m.omit)).length.toLocaleString('en-US') : '';
   dEl('diaNAl').textContent = rc.alertas ? String(rc.alertas) : '';
   dEl('diaNAl').classList.toggle('bad', !!rc.alertas && rc.bad);
   dEl('diaNDes').textContent = diaFiles.length ? String(diaFiles.length) : '';
@@ -10818,7 +11332,7 @@ function diaObsPopEl(){
     p = document.createElement('div');
     p.id = 'diaObsPop'; p.className = 'dia-obs-pop'; p.hidden = true; p.tabIndex = -1;
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Observaciones del movimiento');
-    p.addEventListener('click', e => { if(e.target.closest('.dop-x')){ if(cgObsOpenI != null) cgObsClose(true); else diaObsClose(true); } });
+    p.addEventListener('click', e => { if(e.target.closest('.dop-x')){ if(tesObsOpenK != null) tesObsClose(true); else if(cgObsOpenI != null) cgObsClose(true); else diaObsClose(true); } });
     document.body.appendChild(p);
   }
   return p;
@@ -10853,6 +11367,7 @@ function diaObsOpen(id, btn){
   const m = diaEff().find(x => x.id === id);
   if(!m || !diaObsItems(m).length){ diaObsClose(false); return; }
   if(cgObsOpenI != null) cgObsClose(false);
+  if(tesObsOpenK != null) tesObsClose(false);
   document.querySelectorAll('#diaMovBody button[data-obs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   diaObsOpenId = id;
   diaObsFill(m);
@@ -12815,7 +13330,7 @@ function proyAddSheets(sheet, res){
 
 /* ---------------- Alertas ---------------- */
 function renderDiaAlertas(){
-  const al = ((diaMerged && diaMerged.alertas) || []).slice();
+  const al = diaAlertasEnPeriodo((diaMerged && diaMerged.alertas) || []).slice();
   const rank = { bad: 0, warn: 1, info: 2 };
   al.sort((x, y) => (!!diaAck[diaAlertKey(x)] - !!diaAck[diaAlertKey(y)]) || (rank[x.nivel] - rank[y.nivel]));
   const rc = diaMerged ? diaReviewCounts() : null;
@@ -12823,7 +13338,7 @@ function renderDiaAlertas(){
   if(rc && (rc.obs || rc.sinclas || rc.tipos)){
     cards.push(`<div class="dia-alert ${diaValResumen && diaValResumen.bad ? 'bad' : 'warn'}"><svg class="ico ic"><use href="#i-alert"/></svg><h4>Comprobantes y clasificación</h4><p>${rc.obs ? `<b>${rc.obs}</b> movimiento(s) con observaciones en el comprobante (no existe, está a nombre de otro, importe distinto…). ` : ''}${rc.sinclas ? `<b>${rc.sinclas}</b> movimiento(s) todavía «por clasificar». ` : ''}${rc.tipos ? `<b>${rc.tipos}</b> movimiento(s) con un tipo de documento que no corresponde a su cuenta.` : ''}</p><div class="ac">${rc.obs ? '<button class="secondary sm" data-go-est="obs">Ver los comprobantes con observaciones</button>' : ''}${rc.sinclas ? '<button class="secondary sm" data-go-est="sinclas">Ver los por clasificar</button>' : ''}${rc.tipos ? '<button class="secondary sm" data-go-tipo="1">Ver los tipos no válidos</button>' : ''}</div></div>`);
   }
-  const nTarde = diaMerged ? diaEff().filter(m => m.tarde).length : 0;
+  const nTarde = diaMerged ? diaEnPeriodo(diaEff()).filter(m => m.tarde).length : 0;
   if(nTarde) cards.push(`<div class="dia-alert warn"><svg class="ico ic"><use href="#i-alert"/></svg><h4>Movimientos nuevos tras el cierre del día</h4><p>Llegaron <b>${nTarde}</b> movimiento(s) con fecha de un día que ya cerraste (el banco los registró después de tu descarga). Se sumaron sin repetir los que ya tenías y sin tocar lo que identificaste. Identifícalos y vuelve a cerrar el día.</p><div class="ac"><button class="secondary sm" data-go-est="tarde">Ver los ${nTarde}</button></div></div>`);
   al.forEach((a, i) => {
     const key = diaAlertKey(a), ack = !!diaAck[key];
@@ -12985,7 +13500,7 @@ function diaAddManual(){
 function diaState(){
   return {
     v: 1, files: diaFiles, manual: diaManual, merged: diaMerged, edits: diaEdits, val: diaVal, valResumen: diaValResumen, ack: diaAck, seen: diaSeen,
-    docsSrc: diaDocsSrc, docsOwn: diaDocsOwn, docsName: diaDocsName, view: diaView6, viewRep: diaViewRep, mon: diaMon, banco: diaBanco, periodo: diaPeriodo, panelMode: diaPanelMode,
+    docsSrc: diaDocsSrc, docsOwn: diaDocsOwn, docsName: diaDocsName, view: diaView6, viewRep: diaViewRep, mon: diaMon, banco: diaBanco, periodo: diaPeriodo, periodoHasta: diaPeriodoHasta, panelMode: diaPanelMode,
     folder: { name: diaFolderName, on: diaFolderOn }, tol: (dEl('diaTol') || {}).value, proy: proyState(),
     cierres: diaCierres, savedAt: diaSavedAt,
     saldos: diaSaldos, catCfg: diaCatCfg, rs: diaRS, comLast: diaComLast
@@ -13011,7 +13526,7 @@ function diaApplyState(s){
     diaView = diaRepActive() ? diaViewRep : diaView6; }
   diaMon = s.mon === 'USD' ? 'USD' : 'PEN';
   diaBanco = s.banco || 'all';
-  diaPeriodo = s.periodo || 'all';
+  diaPeriodo = s.periodo || 'all'; diaPeriodoHasta = s.periodoHasta || '';
   diaPanelMode = s.panelMode === 'tabla' ? 'tabla' : 'graf';
   if(s.folder){ diaFolderName = String(s.folder.name || ''); diaFolderOn = !!s.folder.on; }
   const t = dEl('diaTol'); if(t && s.tol) t.value = s.tol;
@@ -13059,7 +13574,8 @@ async function diaOpenFile(file){
   toast(`Avance abierto: ${diaFiles.length} descarga(s)` + (diaMerged ? `, ${diaMerged.movs.length} movimientos.` : '.'), 'ok');
 }
 function diaMovsForExport(){
-  return diaEff().filter(m => !m.omit).sort((a, b) => (diaKey(a.fecha) - diaKey(b.fecha)) || (a._i - b._i));
+  // v1.7.26: solo lo del período elegido en la barra (un mes o un rango); en «Todo el período» salen todos, como antes
+  return diaEnPeriodo(diaEff().filter(m => !m.omit)).sort((a, b) => (diaKey(a.fecha) - diaKey(b.fecha)) || (a._i - b._i));
 }
 function diaEstadoText(m){
   const t = [];
@@ -13075,8 +13591,9 @@ function diaEstadoText(m){
 }
 function diaExportXlsx(){
   if(!diaMerged){ toast('Todavía no hay nada que exportar.', 'warn'); return; }
-  const wb = XLSX.utils.book_new();
   const movs = diaMovsForExport();
+  if(!movs.length){ toast('No hay movimientos en «' + diaPeriodoLabel() + '». Cambia el período en la barra de arriba.', 'warn'); return; }
+  const wb = XLSX.utils.book_new();
   const rows = movs.map(m => ({
     Fecha: m.fecha, Banco: m.banco, Moneda: m.moneda, 'Descripción': m.descripcion, Glosa: diaGlosaOf(m), 'N° Operación': m.operacion,
     Entrada: m.monto > 0 ? m.monto : '', Salida: m.monto < 0 ? -m.monto : '', 'Categoría': diaCatT(m.catEff),
@@ -13105,13 +13622,13 @@ function diaExportXlsx(){
     const w = XLSX.utils.aoa_to_sheet(aoa); w['!cols'] = [{ wch: 46 }].concat(R.per.map(() => ({ wch: 11 })), [{ wch: 13 }]);
     XLSX.utils.book_append_sheet(wb, w, 'Flujo de caja ' + (mon === 'USD' ? 'US$' : 'S'));
   });
-  const al = (diaMerged.alertas || []).map(a => ({ Nivel: a.nivel === 'bad' ? 'Rojo' : (a.nivel === 'warn' ? 'Amarillo' : 'Informativo'), 'Alerta': a.titulo, Detalle: a.detalle, Revisada: diaAck[diaAlertKey(a)] ? 'Sí' : 'No' }));
+  const al = diaAlertasEnPeriodo(diaMerged.alertas || []).map(a => ({ Nivel: a.nivel === 'bad' ? 'Rojo' : (a.nivel === 'warn' ? 'Amarillo' : 'Informativo'), 'Alerta': a.titulo, Detalle: a.detalle, Revisada: diaAck[diaAlertKey(a)] ? 'Sí' : 'No' }));
   if(al.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(al), 'Alertas');
   const fl = (diaMerged.files || []).map(f => ({ Archivo: f.name, Banco: f.banco, 'Descargado el': f.fecha, Turno: f.turno, Moneda: f.moneda, Filas: f.filas, Nuevos: f.nuevos, Repetidos: f.duplicados, 'Saldo del banco': f.saldo === null ? '' : f.saldo, Cuadre: f.cuadre ? (f.cuadre.ok ? 'Cuadra' : 'Diferencia ' + f.cuadre.dif) : '' }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(fl), 'Descargas');
-  const om = diaEff().filter(m => m.omit).map(m => ({ Fecha: m.fecha, Banco: m.banco, Moneda: m.moneda, 'Descripción': m.descripcion, 'N° Operación': m.operacion, Importe: m.monto, Motivo: (diaEdits[m.id] && diaEdits[m.id].omit !== undefined) ? 'Eliminado por el usuario' : (m.omitMotivo === 'op-repetida' ? 'Misma operación que otro movimiento (otra fecha, otra descarga)' : 'ITF reemplazado por el de una descarga más reciente') }));
+  const om = diaEnPeriodo(diaEff().filter(m => m.omit)).map(m => ({ Fecha: m.fecha, Banco: m.banco, Moneda: m.moneda, 'Descripción': m.descripcion, 'N° Operación': m.operacion, Importe: m.monto, Motivo: (diaEdits[m.id] && diaEdits[m.id].omit !== undefined) ? 'Eliminado por el usuario' : (m.omitMotivo === 'op-repetida' ? 'Misma operación que otro movimiento (otra fecha, otra descarga)' : 'ITF reemplazado por el de una descarga más reciente') }));
   if(om.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(om), 'Eliminados y excluidos');
-  XLSX.writeFile(wb, `trabajo_diario_${diaLastDate()}.xlsx`);
+  XLSX.writeFile(wb, `trabajo_diario_${diaPeriodoTag() || diaLastDate()}.xlsx`);
 }
 function diaToCg(m){
   const gl = diaGlosaOf(m);
@@ -13154,15 +13671,24 @@ async function diaGenerarAsiento(){
     renderTab3();
     cgSourceStatus.textContent = `Trabajo diario: ${cgMovements.length} movimientos (con la cuenta y el comprobante que anotaste).`;
     const ok = await cgGenerar(diaDocs().map(diaLeanDoc), dEl('diaGenBtn'));
+    diaGenPeriodo = diaPeriodoLabel();
     diaAsientoShow(ok && cgRows.length > 0);
     if(ok && cgRows.length) toast('Asiento generado.', 'ok');
     scheduleExtSave();
   }finally{ diaGenBusy = false; }
 }
+/* si cambiaste el período después de generar, el asiento que se ve ya no es el del período de ahora */
+function diaAsientoPeriodoCheck(){
+  const bx = dEl('diaAsientoRes'), st = dEl('diaAsientoStale'), xb = dEl('diaAsientoXlsxBtn');
+  if(!bx || !st || bx.hidden || !xb || xb.hidden) return;
+  const otro = !!diaGenPeriodo && diaGenPeriodo !== diaPeriodoLabel();
+  if(otro){ st.textContent = 'Generaste este asiento con «' + diaGenPeriodo + '» y ahora estás en «' + diaPeriodoLabel() + '»: vuelve a generar el asiento para que el Excel sea del período actual.'; st.hidden = false; st.dataset.why = 'periodo'; }
+  else if(st.dataset.why === 'periodo'){ st.textContent = 'Cambiaste algo después de generar: vuelve a generar el asiento para que el Excel lo incluya.'; st.hidden = true; st.dataset.why = ''; }
+}
 function diaAsientoShow(ok){
   const box = dEl('diaAsientoRes'); if(!box) return;
   box.hidden = false;
-  dEl('diaAsientoStale').hidden = true;
+  dEl('diaAsientoStale').hidden = true; dEl('diaAsientoStale').dataset.why = '';
   const tx = dEl('diaAsientoTxt');
   dEl('diaAsientoXlsxBtn').hidden = !ok;
   dEl('diaAsientoVerBtn').hidden = false;
@@ -13170,7 +13696,8 @@ function diaAsientoShow(ok){
   let nAs = 0, nRev = 0;
   try{ cgGrupos().forEach((idxs, key) => { nAs++; if(cgInfo[key] && cgInfo[key].flagged) nRev++; }); }catch(_){ nAs = 0; }
   const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-  tx.innerHTML = `<b>${cgRows.length.toLocaleString('en-US')}</b> líneas${nAs ? ` en <b>${nAs.toLocaleString('en-US')}</b> asiento${nAs === 1 ? '' : 's'}` : ''} · `
+  const perTxt = (diaGenPeriodo && diaGenPeriodo !== 'Todo el período') ? `<span style="color:var(--muted)">${escapeHtml(diaGenPeriodo)} ·</span> ` : '';
+  tx.innerHTML = `${perTxt}<b>${cgRows.length.toLocaleString('en-US')}</b> líneas${nAs ? ` en <b>${nAs.toLocaleString('en-US')}</b> asiento${nAs === 1 ? '' : 's'}` : ''} · `
     + (nRev ? `<b>${nRev.toLocaleString('en-US')}</b> por revisar` : 'ninguno por revisar') + ` <span style="color:var(--muted)">(${hora})</span>`;
   box.dataset.rev = String(nRev);
 }
@@ -13239,11 +13766,11 @@ function diaAsientoShow(ok){
     if(rev > 0 && fb && cgFilter !== 'revisar') fb.click();
   });
   // ventanita de observaciones: se cierra con Esc, al hacer clic fuera o al cambiar el tamaño; al desplazar la tabla acompaña a su botón (y se cierra si el botón sale de la vista)
-  document.addEventListener('keydown', e => { if(e.key === 'Escape' && (diaObsOpenId || cgObsOpenI != null)){ e.preventDefault(); if(diaObsOpenId) diaObsClose(true); else cgObsClose(true); } });
-  document.addEventListener('mousedown', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); } });
-  document.addEventListener('focusin', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); } });
-  window.addEventListener('scroll', e => { if(e.target && e.target.closest && e.target.closest('#diaObsPop')) return; if(diaObsOpenId) diaObsRefresh(); if(cgObsOpenI != null) cgObsRefresh(); }, true);
-  window.addEventListener('resize', () => { if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && (diaObsOpenId || cgObsOpenI != null || tesObsOpenK != null)){ e.preventDefault(); if(diaObsOpenId) diaObsClose(true); else if(tesObsOpenK != null) tesObsClose(true); else cgObsClose(true); } });
+  document.addEventListener('mousedown', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs], button[data-tesobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); if(tesObsOpenK != null) tesObsClose(false); } });
+  document.addEventListener('focusin', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs], button[data-tesobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); if(tesObsOpenK != null) tesObsClose(false); } });
+  window.addEventListener('scroll', e => { if(e.target && e.target.closest && e.target.closest('#diaObsPop')) return; if(diaObsOpenId) diaObsRefresh(); if(cgObsOpenI != null) cgObsRefresh(); if(tesObsOpenK != null) tesObsRefresh(); }, true);
+  window.addEventListener('resize', () => { if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); if(tesObsOpenK != null) tesObsClose(false); });
   dEl('diaTol').addEventListener('change', scheduleExtSave);
 
   // vistas y filtros
@@ -13251,7 +13778,14 @@ function diaAsientoShow(ok){
   ['dia', 'rep'].forEach(p => {
     dEl(p + 'MonSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if(!b || b.disabled) return; diaMon = b.dataset.m; diaLimit = 300; renderTab6(); scheduleExtSave(); });
     dEl(p + 'BancoSel').addEventListener('change', e => { diaBanco = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
-    dEl(p + 'PeriodoSel').addEventListener('change', e => { diaPeriodo = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+    dEl(p + 'PeriodoSel').addEventListener('change', e => {
+      diaPeriodo = e.target.value;
+      if(!diaIsYM(diaPeriodo)) diaPeriodoHasta = '';
+      else if(diaPeriodoHasta && diaPeriodoHasta < diaPeriodo) diaPeriodoHasta = diaPeriodo;
+      diaLimit = 300; renderTab6(); scheduleExtSave();
+    });
+    dEl(p + 'PeriodoHastaSel').addEventListener('change', e => { diaPeriodoHasta = e.target.value; diaLimit = 300; renderTab6(); scheduleExtSave(); });
+    dEl(p + 'RangoBtn').addEventListener('click', diaRangoToggle);
   });
   dEl('repSaldosBtn').addEventListener('click', diaSaldosOpen);
   dEl('repGoDiaBtn').addEventListener('click', () => diaSetView('mov'));
@@ -13365,7 +13899,7 @@ function diaAsientoShow(ok){
       dEl('diaEstFilter').value = 'all'; dEl('diaSearch').value = ''; diaLimit = 300;
       // el filtro por selección ignora moneda/banco/período para no esconder lo que se quiere ver
       const m0 = diaEff().find(m => m.id === a.ids[0]);
-      if(m0){ diaMon = m0.moneda; diaBanco = 'all'; diaPeriodo = 'all'; }
+      if(m0){ diaMon = m0.moneda; diaBanco = 'all'; diaPeriodo = 'all'; diaPeriodoHasta = ''; }
       diaSetView('mov');
     } else {
       const key = diaAlertKey(a);
@@ -13434,7 +13968,7 @@ function diaReset(){
   clearTimeout(diaMergeTimer); clearTimeout(diaValTimer); diaSeq++; diaValSeq++;
   diaCierres = []; diaSaldos = {}; diaFiles = []; diaManual = []; diaMerged = null; diaEdits = {}; diaVal = {}; diaValResumen = null; diaAck = {};
   diaDocsSrc = ''; diaDocsOwn = []; diaDocsName = ''; diaCompare = null;
-  diaView6 = 'mov'; diaViewRep = 'panel'; diaView = diaRepActive() ? 'panel' : 'mov'; diaMon = 'PEN'; diaBanco = 'all'; diaPeriodo = 'all'; diaPanelMode = 'graf';
+  diaView6 = 'mov'; diaViewRep = 'panel'; diaView = diaRepActive() ? 'panel' : 'mov'; diaMon = 'PEN'; diaBanco = 'all'; diaPeriodo = 'all'; diaPeriodoHasta = ''; diaPanelMode = 'graf';
   diaFilt = { q: '', cat: 'all', sign: '', est: 'all', ids: null, idsLabel: '', dia: '' }; diaColV = {}; diaFxClose(false); diaFxSync();
   diaLimit = 300; diaSel = new Set(); diaInvalidate(); proyReset();
   ['diaFileStatus', 'diaCrossResumen', 'diaSendStatus'].forEach(id => { const e = dEl(id); if(e) e.textContent = ''; });
@@ -13522,7 +14056,7 @@ function wipeTab(n){
   }
   if(n === 3){ cgMovements = []; cgRows = []; cgFilter = 'all'; rvLimpiar(); renderTab3(); }
   if(n === 4){
-    tesMovimientos = []; tesoreriaMovimientos = []; tesResults = []; misResultados = [];
+    tesReset();
     const si = document.getElementById('tesSearchInput'); if(si) si.value = '';
     renderTab4();
   }
