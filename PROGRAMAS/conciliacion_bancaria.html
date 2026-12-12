@@ -172,7 +172,7 @@
   .row-actions span{cursor:pointer; color:var(--faint); font-size:13px; padding:2px 5px; border-radius:5px;}
   .row-actions span:hover{color:var(--bad); background:var(--bad-bg);}
   .row-flagged td{background:var(--bad-bg);}
-  .flagged-row td{color:var(--bad) !important;}
+  /* (1.7.23) la fila por revisar ya no se pinta toda de rojo: queda la marca roja a la izquierda y la campana de «Obs.» */
   /* Pestaña 3: contadores que filtran, edicion en la tabla y filas de cuadre por asiento */
   .cg-filter-badge{cursor:pointer; user-select:none; transition:filter .12s, opacity .12s;}
   .cg-filter-badge:hover{filter:brightness(1.25);}
@@ -183,7 +183,12 @@
   #cgTable tr.asi-first td{border-top:2px solid var(--border);}
   #cgTable th, #cgTable td{padding:6px 7px;}
   #cgTable td.desc{min-width:150px; max-width:210px;}
-  #cgTable td.obs{white-space:normal; min-width:190px; max-width:320px; font-size:12px; color:var(--warn); line-height:1.35;}
+  #cgTable th.c-obs, #cgTable td.obs{width:46px; min-width:46px; max-width:46px; text-align:center; white-space:nowrap; padding-left:3px; padding-right:3px;}
+  #cgTable .cg-obs-btn{display:inline-flex; align-items:center; justify-content:center; width:30px; height:26px; margin:0; padding:0; border-radius:999px; background:transparent; color:var(--warn); border:1px solid transparent;}
+  #cgTable .cg-obs-btn.bad{color:var(--bad);}
+  #cgTable .cg-obs-btn:hover:not(:disabled){background:var(--panel3); border-color:var(--border);}
+  #cgTable .cg-obs-btn[aria-expanded="true"]{background:var(--panel3); border-color:var(--muted);}
+  #cgTable .cg-obs-btn .ico{width:16px; height:16px; flex:none;}
   #cgTable td.row-actions{white-space:nowrap; min-width:44px;}
   #cgTable td.dh{text-align:center; font-weight:700;}
   #cgTable td.dh-D, #cgTable tr.flagged-row td.dh-D{color:var(--teal) !important;}
@@ -1555,6 +1560,7 @@ body.gate-open{overflow:hidden;}
     <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.8v.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol>
@@ -2073,7 +2079,7 @@ body.gate-open{overflow:hidden;}
         El orden no importa y los nombres pueden variar un poco, se detectan de forma flexible. "Cuenta Contable" cumple ambos roles: cuenta directa para movimientos sin documento (ITF, comisiones, AFP, etc.) o cuenta del documento cuando ya viene de un cruce con Pestaña 2 — en ese caso, complétala junto con Tipo Doc. y N° Doc. Usa el botón "Descargar plantilla Excel" para tener el formato exacto listo para llenar.
         <br><br><b>Monto con signo:</b> en lugar de Abono y Cargo puedes traer una sola columna <b>Monto</b> o <b>Movimiento</b> (negativo, como -S/ 934.80, es cargo; positivo es abono). La plantilla trae las dos formas en pestañas separadas: <i>Formato Cargo-Abono</i> y <i>Formato Monto (alternativo)</i>. Llena solo una; si el libro tiene datos en las dos, se lee la que dejaste seleccionada al guardar (las filas de ejemplo de la plantilla se ignoran).
         <br><b>Varios comprobantes:</b> el signo <b>|</b> separa comprobantes en <i>Tipo Doc.</i>, <i>N° Doc.</i>, <i>Anexo/RUC</i> y <i>Cuenta Contable</i> (ej. <i>RH|FT</i> con <i>E001-42|FN01-50098378</i>; o <i>FT</i> con <i>F001-1|F001-2</i>). Cada comprobante genera su propia línea en el asiento; una columna con un solo valor se repite en todas las líneas. El importe de cada línea sale de Documentos pendientes y, si no se sabe, queda en blanco.
-        <br><b>Importes por comprobante:</b> para fijar tú el importe de cada comprobante (en la plantilla es la columna <b>N</b>), escríbelos en <i>Importes por comprobante</i> separados por <b>|</b> y en el <u>mismo orden</u> que <i>N° Doc.</i> (ej. <i>9198.22|3281.91|1090.15</i> con tres comprobantes). Deben sumar el movimiento; la vista previa te avisa si no suman o si hay otra cantidad de importes que de comprobantes (en ese caso no se usan y la herramienta reparte sola).
+        <br><b>Importes por comprobante:</b> para fijar tú el importe de cada comprobante (en la plantilla es la columna <b>N</b>; también se acepta que la columna se llame <i>MONTO</i>), escríbelos en <i>Importes por comprobante</i> separados por <b>|</b> y en el <u>mismo orden</u> que <i>N° Doc.</i> (ej. <i>9198.22|3281.91|1090.15</i> con tres comprobantes). Deben sumar el movimiento; la vista previa te avisa si no suman o si hay otra cantidad de importes que de comprobantes (en ese caso no se usan y la herramienta reparte sola).
       </div></details>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px;"><label style="margin:0;">Configuración contable</label><button class="ghost sm" id="cfgResetBtn" title="Vuelve las cuentas, subdiarios y correlativos a sus valores iniciales">Restablecer valores</button></div>
@@ -2114,11 +2120,11 @@ body.gate-open{overflow:hidden;}
       <button id="cgExportBtn" class="green" style="margin-top:8px;" disabled><svg class="ico"><use href="#i-download"/></svg>Descargar Excel de asientos</button>
 
       <div class="hint" style="margin-top:14px;">
-        Las filas en <span style="color:var(--bad);">rojo</span> usan la cuenta genérica porque no se encontró coincidencia en Documentos Pendientes — revísalas antes de importarlas a tu sistema contable.
+        Las filas con la marca <span style="color:var(--bad);">roja</span> a la izquierda y una <b>campana</b> en la columna <i>Obs.</i> necesitan revisión (por ejemplo, usan la cuenta genérica porque no se encontró coincidencia en Documentos Pendientes): presiona la campana para leer la observación y corrígelas antes de importarlas a tu sistema contable.
       </div>
       <div class="hint" style="margin-top:10px;">
         <b>Glosas:</b> la Glosa Principal (máx. 40 caracteres) y la de Detalle (máx. 30) empiezan con <b>PAGO A</b> en las salidas y <b>COBRO A</b> en los ingresos, seguido de la descripción del banco. El prefijo y los máximos se pueden cambiar arriba.
-        <br><br><b>Varios comprobantes en un pago:</b> separa con <b>|</b> en <i>Tipo Doc.</i> y <i>N° Doc.</i>. Si el tipo es uno solo (ej. <i>FT</i>) y hay varios números, todos son facturas; si hay varios tipos (ej. <i>RH|FT</i>), se emparejan por posición con los números. Lo mismo vale para <i>Anexo/RUC</i> y <i>Cuenta Contable</i>. Se genera una línea por comprobante; su importe sale de los saldos en Documentos pendientes y, si no se conoce, queda en blanco para completarlo.
+        <br><br><b>Varios comprobantes en un pago:</b> separa con <b>|</b> en <i>Tipo Doc.</i> y <i>N° Doc.</i>. Si el tipo es uno solo (ej. <i>FT</i>) y hay varios números, todos son facturas; si hay varios tipos (ej. <i>RH|FT</i>), se emparejan por posición con los números. Lo mismo vale para <i>Anexo/RUC</i> y <i>Cuenta Contable</i>. <b>Si traen menos valores que comprobantes, el último vale para todos los que siguen</b>: con la cuenta <i>631124|421201</i> y 8 comprobantes, el 1.º va con la 631124 y los otros 7 con la 421201 (igual con <i>VR|FT</i> y con los anexos). Se genera una línea por comprobante; su importe sale de los saldos en Documentos pendientes y, si no se conoce, queda en blanco para completarlo.
       </div>
     </div>
 
@@ -2159,7 +2165,7 @@ body.gate-open{overflow:hidden;}
           <thead>
             <tr>
               <th>Sub.D</th><th>Comprob.</th><th>Fecha</th><th>Mon.</th><th>Glosa</th>
-              <th>Cuenta</th><th>D/H</th><th>Importe</th><th>Tipo Doc</th><th>N° Doc</th><th>Anexo</th><th>Observación</th><th></th>
+              <th>Cuenta</th><th>D/H</th><th>Importe</th><th>Tipo Doc</th><th>N° Doc</th><th>Anexo</th><th class="c-obs" title="Observaciones: presiona la campana de la línea para verlas">Obs.</th><th></th>
             </tr>
           </thead>
           <tbody id="cgBody"></tbody>
@@ -2373,7 +2379,7 @@ body.gate-open{overflow:hidden;}
           <span class="step-title">Descargas del banco</span>
           <span class="step-check">✓ listo</span>
         </div>
-        <details class="help flat"><summary>Cómo funciona</summary><div>Sube los Excel que baja el área de pagos (mañana y tarde). Si el mismo movimiento está en dos descargas, se cuenta una sola vez.</div></details>
+        <details class="help flat"><summary>Cómo funciona</summary><div>Sube los Excel que baja el área de pagos (mañana y tarde). Si el mismo movimiento está en dos descargas, se cuenta una sola vez.<br>También puedes subir el Excel con el formato de la plantilla de movimientos (el mismo del módulo 3, con Banco, Moneda, Cuenta Contable, Anexo/RUC, Tipo Doc., N° Doc. y MONTO): se lee igual que allá y los datos de cuenta, comprobante e importes quedan ya puestos en cada movimiento, sin pisar lo que ya identificaste ni los días cerrados.</div></details>
         <div class="dropzone" id="diaDropzone" tabindex="0" role="button" aria-label="Subir descargas del banco">Arrastra los Excel aquí<br>o haz clic para seleccionar (puedes elegir varios)</div>
         <input type="file" id="diaFileInput" accept=".xlsx,.xls,.csv" multiple style="display:none;">
         <div class="status" id="diaFileStatus"></div>
@@ -3035,7 +3041,7 @@ window.EC_CONFIG = { API_URL: "PEGA_AQUI_LA_URL_DEL_SERVIDOR", GEO: true };
    Acceso: usuario + contraseña (se validan en cada pedido; la contraseña vive solo en memoria),
    equipo autorizado (id guardado en este navegador) y RUC habilitados.
    ============================================================ */
-const EC_CLIENT_VERSION = '1.7.22';
+const EC_CLIENT_VERSION = '1.7.25';
 const EC_USER_STORE = 'ec_usuario';
 const EC_DEVICE_STORE = 'ec_deviceId';
 const EC_URL_STORE = 'ec_api_url';
@@ -3599,6 +3605,19 @@ async function serverProcessFile(file, selectedBank, onProgress){
    Cuando un movimiento paga varios comprobantes («|» en Tipo Doc., N° Doc., Anexo/RUC), el importe de cada uno se escribe en la
    columna «Importes por comprobante» (la N de la plantilla), separados por «|» y en el MISMO orden. Ej.: 9198.22|3281.91|1090.15 */
 const ECI_HEADER = /^(importes?|montos?)\s+(por|de|del|de\s+los|de\s+las)\s+(los\s+|las\s+)?(comprobantes?|documentos?|facturas?|recibos?)$/i;
+/* v1.7.23 · Encabezado de la columna de importes. Además de «Importes por comprobante», se acepta «MONTO» / «MONTOS» / «IMPORTES»
+   (como lo escribe quien arma la plantilla a mano) SOLO cuando el archivo ya trae Abono/Cargo: ahí «Monto» no es el importe del
+   movimiento. En el formato de una sola columna «Monto» (con signo) esa columna sí es el movimiento y no se toca. */
+const ECI_HEADER_CORTO = /^(montos?|importes?)(\s+(comprobantes?|documentos?|docs?\.?|facturas?|distribuci[oó]n))?$/i;
+const ECI_COL_MOV = /(cargo|abono|d[eé]bito|egreso|salida|cr[eé]dito|ingreso|entrada|dep[oó]sito)/i;
+function ecImportesHeader_(headers){
+  const hs = (headers || []).map(h => ({ h, t: String(h == null ? '' : h).trim() }));
+  const largo = hs.find(x => ECI_HEADER.test(x.t));
+  if(largo) return largo.h;
+  if(!hs.some(x => ECI_COL_MOV.test(x.t))) return undefined;
+  const corto = hs.find(x => ECI_HEADER_CORTO.test(x.t));
+  return corto ? corto.h : undefined;
+}
 function ecImporteNum_(txt){
   let t = String(txt == null ? '' : txt).replace(/[^\d.,\-]/g, '');            // fuera «S/», «$», espacios
   if(!/\d/.test(t)) return NaN;
@@ -3613,7 +3632,9 @@ function ecImportesNorm_(v){
   const crudo = String(v == null ? '' : v).trim();
   if(!crudo) return { txt: '', n: 0, malos: 0, vacios: 0 };
   let malos = 0, vacios = 0;
-  const out = crudo.split('|').map(x => x.trim()).map(p => {
+  const partes = crudo.split('|').map(x => x.trim());
+  while(partes.length > 1 && !partes[partes.length - 1]) partes.pop();       // un «|» de más al final (148.13|240|) se ignora
+  const out = partes.map(p => {
     if(!p){ vacios++; return ''; }
     const n = ecImporteNum_(p);
     if(!isFinite(n)){ malos++; return p; }
@@ -3642,7 +3663,7 @@ async function mapBankRemote(rows, headers){
   // o en partes se repartiría solo por el saldo de cada comprobante.
   try{
     const col = re => headers.find(h => re.test(String(h).trim()));
-    const hI = col(ECI_HEADER), hR = col(/^sin documento$/i), hC = col(/^comisi[oó]n 639101$/i), hN = col(/^nota del cruce$/i);
+    const hI = ecImportesHeader_(headers), hR = col(/^sin documento$/i), hC = col(/^comisi[oó]n 639101$/i), hN = col(/^nota del cruce$/i);
     if((hI || hR || hC || hN) && mv.length === rows.length){
       mv.forEach((m, i) => {
         const r = rows[i] || {};
@@ -5770,6 +5791,7 @@ pdExportBtn.addEventListener('click', () => {
    ============================================================ */
 let cgMovements = [];
 let cgRows = [];
+let cgObsOpenI = null;       // línea del asiento cuya observación está abierta (módulo 3)
 let cgFilter = 'all';        // all | revisar | multi | descuadre
 let cgFilterKeys = null;     // asientos visibles con el filtro (null = todos)
 
@@ -6120,8 +6142,14 @@ function cgFilaHTML(r, i){
       ${ed('tipo', escapeHtml(r['Tipo de Documento']))}
       ${ed('nro', escapeHtml(r['Número de Documento']))}
       ${ed('anexo', escapeHtml(r['Código de Anexo']))}
-      <td class="obs">${escapeHtml(r.nota || '')}</td>
+      <td class="obs">${cgObsBtnHtml(r)}</td>
       <td class="row-actions">${acc}</td>`;
+}
+/* v1.7.23 · La observación de una línea ya no se escribe dentro de la fila (la ensanchaba): queda una campana que, al presionarla, abre la ventanita. */
+function cgObsBtnHtml(r){
+  if(!r || !r.nota) return '';
+  const info = cgInfo[cgAsientoKey(r)];
+  return `<button type="button" class="cg-obs-btn${info && info.hard ? ' bad' : ''}" data-cgobs aria-haspopup="dialog" aria-expanded="false" aria-label="Ver la observación de esta línea" title="Ver la observación"><svg class="ico"><use href="#i-bell"/></svg></button>`;
 }
 function cgSumaHTML(key){
   const info = cgInfo[key]; if(!info) return '';
@@ -6163,7 +6191,7 @@ function renderCgTable(flaggedCount, opts){
     const primera = key !== prevKey;
     if(primera){ flush(); prevKey = key; visibles++; }
     const cls = (r.flagged ? 'flagged-row ' : '') + (primera ? 'asi-first' : '');
-    parts.push(`<tr class="${cls.trim()}" data-i="${i}" data-key="${escapeHtml(key)}"${r.nota ? ` title="${escapeHtml(r.nota)}"` : ''}>${cgFilaHTML(r, i)}</tr>`);
+    parts.push(`<tr class="${cls.trim()}" data-i="${i}" data-key="${escapeHtml(key)}">${cgFilaHTML(r, i)}</tr>`);
   });
   flush();
   cgBody.innerHTML = parts.join('');
@@ -6172,6 +6200,7 @@ function renderCgTable(flaggedCount, opts){
   else if(!visibles){ cgEmptyMsg.textContent = 'Ningún asiento cumple este filtro. ✓'; cgEmptyMsg.style.display = 'block'; }
   else cgEmptyMsg.style.display = 'none';
   cgActualizarResumen();
+  cgObsRefresh();
 }
 
 /* Contadores, filtro activo, cuadro de observaciones y guardado. No toca las filas. */
@@ -6317,7 +6346,7 @@ function cgRefrescarAsiento(key){
     if(tr.classList.contains('asi-sum')){ tr.className = cgSumaClase(key); tr.innerHTML = cgSumaHTML(key); return; }
     const i = parseInt(tr.dataset.i, 10), r = cgRows[i]; if(!r) return;
     tr.classList.toggle('flagged-row', !!r.flagged);
-    if(r.nota) tr.title = r.nota; else tr.removeAttribute('title');
+    tr.removeAttribute('title');
     const imp = r['Importe Original'];
     const set = (f, html, cls) => { const td = tr.querySelector(`td[data-f="${f}"]`); if(td && td !== document.activeElement){ td.innerHTML = html; if(cls) td.className = cls; } };
     set('glosa', escapeHtml(r['Glosa Principal']));
@@ -6327,9 +6356,10 @@ function cgRefrescarAsiento(key){
     set('tipo', escapeHtml(r['Tipo de Documento']));
     set('nro', escapeHtml(r['Número de Documento']));
     set('anexo', escapeHtml(r['Código de Anexo']));
-    const ob = tr.querySelector('td.obs'); if(ob) ob.textContent = r.nota || '';
+    const ob = tr.querySelector('td.obs'); if(ob) ob.innerHTML = cgObsBtnHtml(r);
   });
   cgActualizarResumen();
+  cgObsRefresh();
 }
 
 cgBody.addEventListener('focusin', e => {
@@ -6377,6 +6407,62 @@ cgBody.addEventListener('paste', e => {
   e.preventDefault();
   const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/[\r\n\t]+/g, ' ');
   document.execCommand('insertText', false, t);
+});
+/* Ventanita de la observación de una línea (reutiliza la de Trabajo diario: un solo elemento flotante). */
+function cgObsItems(r){
+  const t = String((r && r.nota) || '').trim();
+  if(!t) return [];
+  const partes = t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«"(])/).map(x => x.trim()).filter(Boolean);
+  return (partes.length ? partes : [t]).map(x => ({ n: 'warn', t: x }));
+}
+function cgObsBtnOf(i){
+  const tr = Array.from(cgBody.children).find(t => t.dataset.i === String(i) && !t.classList.contains('asi-sum'));
+  return tr ? tr.querySelector('button[data-cgobs]') : null;
+}
+function cgObsFill(i){
+  const r = cgRows[i], p = diaObsPopEl();
+  const k = cgAsientoKey(r).split('|');
+  p.setAttribute('aria-label', 'Observaciones de la línea del asiento');
+  p.innerHTML = `<div class="dop-h"><b>Observaciones</b><span class="dop-d" title="${escapeHtml(k[0] + '-' + k[1] + ' · ' + (r['Glosa Principal'] || ''))}">${escapeHtml(k[0] + '-' + k[1])} · ${escapeHtml(r['Glosa Principal'] || '')}</span><button type="button" class="dop-x" aria-label="Cerrar">✕</button></div>`
+    + `<ul class="dop-l">${cgObsItems(r).map(x => `<li><svg class="ico"><use href="#i-warn"/></svg><span>${escapeHtml(x.t)}</span></li>`).join('')}</ul>`;
+}
+function cgObsClose(focusBack){
+  const i = cgObsOpenI; cgObsOpenI = null;
+  if(!diaObsOpenId){ const p = document.getElementById('diaObsPop'); if(p) p.hidden = true; }
+  cgBody.querySelectorAll('button[data-cgobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if(focusBack && i != null){ const b = cgObsBtnOf(i); if(b) b.focus(); }
+}
+function cgObsOpen(i, btn){
+  if(!cgObsItems(cgRows[i]).length){ cgObsClose(false); return; }
+  if(diaObsOpenId) diaObsClose(false);
+  cgBody.querySelectorAll('button[data-cgobs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  cgObsOpenI = i;
+  cgObsFill(i);
+  btn.setAttribute('aria-expanded', 'true');
+  diaObsPlace(btn);
+  diaObsPopEl().focus({ preventScroll: true });
+}
+function cgObsToggle(i, btn){
+  if(cgObsOpenI === i){ cgObsClose(true); return; }
+  cgObsOpen(i, btn);
+}
+/* Tras volver a dibujar la tabla: si la ventanita estaba abierta se vuelve a anclar a su campana (o se cierra si ya no hay observación o salió de la vista). */
+function cgObsRefresh(){
+  if(cgObsOpenI == null) return;
+  const i = cgObsOpenI, btn = cgObsBtnOf(i), r = cgRows[i];
+  if(!btn || !r || btn.offsetParent === null || !cgObsItems(r).length){ cgObsClose(false); return; }
+  const wrap = btn.closest('.tablewrap');
+  if(wrap){
+    const b = btn.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    if(b.bottom < w.top + 24 || b.top > w.bottom || b.right < w.left || b.left > w.right){ cgObsClose(false); return; }
+  }
+  cgObsFill(i); btn.setAttribute('aria-expanded', 'true'); diaObsPlace(btn);
+}
+cgBody.addEventListener('click', e => {
+  const b = e.target.closest ? e.target.closest('button[data-cgobs]') : null;
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const tr = b.closest('tr'); if(tr) cgObsToggle(parseInt(tr.dataset.i, 10), b);
 });
 cgBody.addEventListener('click', async e => {
   const a = e.target.closest ? e.target.closest('[data-act]') : null;
@@ -7599,6 +7685,102 @@ async function diaReadAoa(file){
 const diaSigOf = f => [f.name, f.size, f.lastModified].join('|');
 const diaFmtDate = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
 
+/* ---------------- v1.7.25 · Excel con el formato de la plantilla de movimientos (también en el módulo 6) ----------------
+   Es el mismo archivo que se sube en el módulo 3: Fecha, Descripción, N° Operación, Abono, Cargo, Saldo, Banco, Moneda, Cuenta Contable,
+   Anexo/RUC, Tipo Doc., N° Doc. e Importes por comprobante (MONTO). Se lee con LA MISMA lógica (mapBank + ecImportesHeader_) y se reparte
+   en una «descarga» por banco y moneda; lo anotado (cuenta, tipo, comprobante, anexo, importes) queda ya escrito en cada movimiento. */
+let diaPlantillaCola = [];      // lo anotado en la plantilla, por descarga, a aplicar cuando ya están unidas las descargas
+const diaHdrN = h => String(h == null ? '' : h).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+function diaEsPlantilla(headers){
+  const hs = (headers || []).map(diaHdrN), tiene = re => hs.some(h => re.test(h));
+  const base = tiene(/^fecha/) && (tiene(/cargo|abono|debito|credito/) || tiene(/^(monto|importe)$/));
+  const cls = [/^cuenta( contable| doc(umento)?)?\.?$/, /^tipo( de)? doc/, /^(n[°º.]?\s*doc|nro\.?\s*doc|numero de doc)/, /^(anexo|ruc)/].filter(re => tiene(re)).length;
+  return base && cls >= 2;
+}
+function diaFechaTxt(v){
+  const s = String(v == null ? '' : v).trim(), p2 = n => String(n).padStart(2, '0');
+  let m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s);
+  if(m){ const mo = +m[2], d = +m[3]; return (mo < 1 || mo > 12 || d < 1 || d > 31) ? '' : p2(d) + '/' + p2(mo) + '/' + m[1]; }
+  m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(s);
+  if(m){ const d = +m[1], mo = +m[2], yy = m[3].length === 2 ? '20' + m[3] : m[3]; return (mo < 1 || mo > 12 || d < 1 || d > 31) ? '' : p2(d) + '/' + p2(mo) + '/' + yy; }
+  return '';
+}
+const diaPlKey = (fecha, monto, op, desc) => fecha + '|' + diaCents(monto) + '|' + (diaOpKey(op) || String(desc == null ? '' : desc).toUpperCase().replace(/\s+/g, ' ').trim());
+/* Devuelve null si el archivo no es de este formato; si lo es, { movs, nota } ya leídos con la lógica del módulo 3. */
+async function diaPlantillaLeer(file){
+  const rows = await readExcelFile(file, { pickSheet: true });
+  if(!rows.length) return null;
+  const headers = Object.keys(rows[0]);
+  if(!diaEsPlantilla(headers)) return null;
+  const movs = await mapBankRemote(rows, headers);
+  return { movs, nota: sheetNote_(rows) };
+}
+/* Reparte los movimientos en descargas (banco + moneda) y deja lo anotado en diaPlantillaCola. Devuelve { n, grupos, sinFecha, ceros, anotados }. */
+function diaPlantillaAgregar(file, tp, sig, addedIds){
+  const g = new Map(), sinFecha = []; let ceros = 0;
+  tp.movs.forEach((m, i) => {
+    const f = diaFechaTxt(m.fecha);
+    if(!f){ sinFecha.push({ i: i + 1, d: String(m.descripcion || '').trim(), f: String(m.fecha == null ? '' : m.fecha).trim() }); return; }
+    const a = ecImporteNum_(m.abono), c = ecImporteNum_(m.cargo);
+    const monto = Math.round(((isFinite(a) ? Math.abs(a) : 0) - (isFinite(c) ? Math.abs(c) : 0)) * 100) / 100;
+    if(!monto){ ceros++; return; }
+    const bc = normalizeBankCode(m.banco), banco = bc === 'GENERIC' ? String(m.banco || '').trim().toUpperCase() : bc;
+    const mon = String(m.moneda).toUpperCase() === 'USD' ? 'USD' : 'PEN';
+    const k = banco + '|' + mon;
+    if(!g.has(k)) g.set(k, { banco, mon, rows: [], cls: [] });
+    const G = g.get(k), op = String(m.operacion == null ? '' : m.operacion).trim(), desc = String(m.descripcion || '').trim();
+    G.rows.push([f, desc, op, monto, mon]);
+    const montos = String(m.docMontos || '').trim() ? ecImportesNorm_(m.docMontos) : null;
+    const cls = {
+      cta: String(m.cuentaContable || '').trim(),
+      tipo: docTipoUp(String(m.docTipo || '').trim()),
+      nro: String(m.docNroDoc || '').trim().toUpperCase(),
+      anexo: String(m.docAnexo || '').trim(),
+      montos: montos && montos.n ? montos.txt : ''
+    };
+    G.cls.push({ key: diaPlKey(f, monto, op, desc), cls });
+  });
+  let n = 0, anotados = 0;
+  const multi = g.size > 1;
+  g.forEach(G => {
+    const keys = G.rows.map(r => diaFechaKeyOf_(r[0])).filter(Boolean), mx = keys.length ? Math.max.apply(null, keys) : 0;
+    const fecha = mx ? String(mx % 100).padStart(2, '0') + '/' + String(Math.floor(mx / 100) % 100).padStart(2, '0') + '/' + Math.floor(mx / 10000) : '';
+    let name = multi ? file.name + ' · ' + (G.banco || 'banco') + ' ' + G.mon : file.name, kk = 2;
+    while(diaFiles.some(f => f.name === name)) name = file.name + ' · ' + (G.banco || 'banco') + ' ' + G.mon + ' (' + (kk++) + ')';
+    const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    diaFiles.push({ id, name, meta: { banco: G.banco, fecha, turno: 'Tarde', orden: 2, name, moneda: G.mon, saldo: null, hora: 23, plantilla: true }, rows: G.rows, size: file.size, modified: file.lastModified || 0, sig: (n === 0 || !multi) ? sig : sig + '#' + G.banco + '|' + G.mon, avisos: [], ignoradas: 0 });
+    addedIds.push(id); n++; anotados += G.cls.filter(x => x.cls.cta || x.cls.tipo || x.cls.nro || x.cls.anexo || x.cls.montos).length;
+    diaPlantillaCola.push({ fid: id, items: G.cls });
+  });
+  return { n, grupos: Array.from(g.values()).map(G => ({ banco: G.banco, mon: G.mon, n: G.rows.length })), sinFecha, ceros, anotados, total: tp.movs.length };
+}
+const diaFechaKeyOf_ = f => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(f || '')); return m ? (+m[3]) * 10000 + (+m[2]) * 100 + (+m[1]) : 0; };
+/* Ya unidas las descargas: escribe en cada movimiento lo anotado en la plantilla (sin pisar lo que la persona ya escribió ni los días cerrados). */
+function diaPlantillaAplicar(){
+  const cola = diaPlantillaCola; diaPlantillaCola = [];
+  const res = { n: 0, bloq: 0 };
+  if(!cola.length || !diaMerged) return res;
+  const L = diaLocks();
+  cola.forEach(g => {
+    const q = new Map();
+    g.items.forEach(it => { if(!q.has(it.key)) q.set(it.key, []); q.get(it.key).push(it.cls); });
+    (diaMerged.movs || []).filter(m => !m.omitido && (m.fuentes || []).indexOf(g.fid) >= 0).forEach(m => {
+      const lst = q.get(diaPlKey(m.fecha, m.monto, m.operacion, m.descripcion));
+      if(!lst || !lst.length) return;
+      const cls = lst.shift();
+      if(!(cls.cta || cls.tipo || cls.nro || cls.anexo || cls.montos)) return;
+      if(L.locked.has(m.id)){ res.bloq++; return; }
+      const ed = diaEdits[m.id] = diaEdits[m.id] || {};
+      let toco = false;
+      ['cta', 'tipo', 'nro', 'anexo', 'montos'].forEach(f => { if(cls[f] && !ed[f]){ ed[f] = cls[f]; toco = true; } });
+      if(toco) res.n++;
+      diaCleanEdit(m.id);
+    });
+  });
+  diaInvalidate();
+  return res;
+}
+
 async function diaIngest(list, opts){
   opts = opts || {};
   const st = dEl('diaFileStatus');
@@ -7612,6 +7794,21 @@ async function diaIngest(list, opts){
     if(diaFiles.some(f => f.sig === sig)){ msgs.push(file.name + ': ya estaba cargado.'); diaSeen[sig] = 1; continue; }
     try{
       st.textContent = 'Leyendo ' + file.name + '…';
+      if(/\.xlsx?$/i.test(file.name)){
+        const tp = await diaPlantillaLeer(file);
+        if(tp){
+          const rs = diaPlantillaAgregar(file, tp, sig, addedIds);
+          diaSeen[sig] = 1; added += rs.n;
+          const gtxt = rs.grupos.map(x => (x.banco || 'banco sin nombre') + ' ' + x.mon + ' ' + x.n).join(', ');
+          msgs.push(file.name + tp.nota + ': formato de plantilla (mismo que el módulo 3): ' + (rs.total - rs.sinFecha.length - rs.ceros) + ' movimientos (' + gtxt + ').');
+          if(rs.sinFecha.length){
+            const e = rs.sinFecha[0];
+            msgs.push(file.name + ': ' + rs.sinFecha.length + ' fila(s) sin fecha válida no se cargaron; la primera es la del movimiento n.º ' + e.i + ' «' + e.d + '» (fecha «' + e.f + '»). Corrígela en el Excel y súbelo otra vez.');
+          }
+          if(rs.ceros) msgs.push(file.name + ': ' + rs.ceros + ' fila(s) sin importe (ni abono ni cargo) no se cargaron.');
+          continue;
+        }
+      }
       const aoa = await diaReadAoa(file);
       if(!aoa.length){ msgs.push(file.name + ': el archivo no tiene datos.'); continue; }
       const mod = new Date(file.lastModified || Date.now());
@@ -7632,9 +7829,13 @@ async function diaIngest(list, opts){
   st.textContent = (added ? `${added} descarga${added === 1 ? '' : 's'} agregada${added === 1 ? '' : 's'}.` : 'No se agregó ninguna descarga.') + (msgs.length ? '\n' + msgs.join('\n') : '');
   if(added){
     diaPeriodo = 'all'; await diaRemerge();
+    const pl = diaPlantillaAplicar();
+    if(pl.n || pl.bloq){ renderTab6(); diaRevalidateSoon(); scheduleExtSave(); }
     const mf = new Map(((diaMerged && diaMerged.files) || []).map(f => [f.id, f]));
     const lines = addedIds.map(fid => { const f = diaFiles.find(x => x.id === fid), s = mf.get(fid); return (f && s) ? `${f.name}: ${s.nuevos} movimiento(s) nuevo(s); ${s.duplicados} ya estaban y no se repitieron.` : ''; }).filter(Boolean);
     const nT = diaMerged ? diaEff().filter(m => m.tarde).length : 0;
+    if(pl.n) lines.push('De la plantilla se cargó la cuenta, el comprobante, el anexo y los importes en ' + pl.n + ' movimiento(s).');
+    if(pl.bloq) lines.push(pl.bloq + ' movimiento(s) de la plantilla están en un día cerrado: se cargaron, pero no se les escribió la cuenta ni el comprobante.');
     st.textContent += '\n' + lines.join('\n') + '\nLo que ya identificaste no se tocó.' + (diaMerged && diaMerged.dedup ? `\n${diaMerged.dedup} movimiento(s) eran la misma operación que otro (otra fecha, otra descarga): se contaron una sola vez. Los ves en «Estado › Eliminados o excluidos».` : '') + (nT ? `\n⚠ ${nT} movimiento(s) son de días que ya cerraste: míralos en «Nuevo tras el cierre».` : '');
   }
   else renderTab6();
@@ -9197,10 +9398,10 @@ function diaTipoOpts(m){
 }
 const diaTipoErr = m => docTipoCheck(m.cta, m.tipo);
 const DIA_HINT = {
-  cta: 'Con varias cuentas, sepáralas con | (ej. 421201|424101)',
-  tipo: 'Con varios comprobantes, sepáralos con | (ej. FT|RH)',
+  cta: 'Con varias cuentas, sepáralas con | (ej. 421201|424101). Si hay más comprobantes que cuentas, la última cuenta vale para los que sobran.',
+  tipo: 'Con varios comprobantes, sepáralos con | (ej. FT|RH). Si hay más comprobantes que tipos, el último tipo vale para los que sobran.',
   nro: 'Con varios comprobantes, sepáralos con | (ej. F001-10|F001-11)',
-  anexo: 'Con varios anexos o RUC, sepáralos con | (ej. 20123456789|10456789012)',
+  anexo: 'Con varios anexos o RUC, sepáralos con | (ej. 20123456789|10456789012). Si hay más comprobantes que anexos, el último anexo vale para los que sobran.',
   montos: 'Importe de cada comprobante, en el mismo orden que el N° Doc., separados por | (ej. 9198.22|3281.91|1090.15). Deben sumar el movimiento.'
 };
 /* ---------- Montos: cuando un pago cancela varios comprobantes, el importe de cada uno ---------- */
@@ -10617,7 +10818,7 @@ function diaObsPopEl(){
     p = document.createElement('div');
     p.id = 'diaObsPop'; p.className = 'dia-obs-pop'; p.hidden = true; p.tabIndex = -1;
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Observaciones del movimiento');
-    p.addEventListener('click', e => { if(e.target.closest('.dop-x')) diaObsClose(true); });
+    p.addEventListener('click', e => { if(e.target.closest('.dop-x')){ if(cgObsOpenI != null) cgObsClose(true); else diaObsClose(true); } });
     document.body.appendChild(p);
   }
   return p;
@@ -10651,6 +10852,7 @@ function diaObsClose(focusBack){
 function diaObsOpen(id, btn){
   const m = diaEff().find(x => x.id === id);
   if(!m || !diaObsItems(m).length){ diaObsClose(false); return; }
+  if(cgObsOpenI != null) cgObsClose(false);
   document.querySelectorAll('#diaMovBody button[data-obs][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   diaObsOpenId = id;
   diaObsFill(m);
@@ -13037,11 +13239,11 @@ function diaAsientoShow(ok){
     if(rev > 0 && fb && cgFilter !== 'revisar') fb.click();
   });
   // ventanita de observaciones: se cierra con Esc, al hacer clic fuera o al cambiar el tamaño; al desplazar la tabla acompaña a su botón (y se cierra si el botón sale de la vista)
-  document.addEventListener('keydown', e => { if(e.key === 'Escape' && diaObsOpenId){ e.preventDefault(); diaObsClose(true); } });
-  document.addEventListener('mousedown', e => { if(diaObsOpenId && !e.target.closest('#diaObsPop, button[data-obs]')) diaObsClose(false); });
-  document.addEventListener('focusin', e => { if(diaObsOpenId && !e.target.closest('#diaObsPop, button[data-obs]')) diaObsClose(false); });
-  window.addEventListener('scroll', e => { if(diaObsOpenId && !(e.target && e.target.closest && e.target.closest('#diaObsPop'))) diaObsRefresh(); }, true);
-  window.addEventListener('resize', () => { if(diaObsOpenId) diaObsClose(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && (diaObsOpenId || cgObsOpenI != null)){ e.preventDefault(); if(diaObsOpenId) diaObsClose(true); else cgObsClose(true); } });
+  document.addEventListener('mousedown', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); } });
+  document.addEventListener('focusin', e => { if(!e.target.closest('#diaObsPop, button[data-obs], button[data-cgobs]')){ if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); } });
+  window.addEventListener('scroll', e => { if(e.target && e.target.closest && e.target.closest('#diaObsPop')) return; if(diaObsOpenId) diaObsRefresh(); if(cgObsOpenI != null) cgObsRefresh(); }, true);
+  window.addEventListener('resize', () => { if(diaObsOpenId) diaObsClose(false); if(cgObsOpenI != null) cgObsClose(false); });
   dEl('diaTol').addEventListener('change', scheduleExtSave);
 
   // vistas y filtros
