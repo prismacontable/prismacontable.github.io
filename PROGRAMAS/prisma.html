@@ -347,7 +347,7 @@ body.bloqueado header,body.bloqueado nav,body.bloqueado main,body.bloqueado #bar
     padding:5px 6px;
     border-bottom:1px solid var(--line);
     vertical-align:middle;
-  }#mod-p4 tbody tr:last-child td{border-bottom:none;}#mod-p4 tbody tr:hover{background:rgba(255,255,255,.03);}#mod-p4 table input, #mod-p4 table select{
+  }#mod-p4 tbody tr:last-child td{border-bottom:none;}#mod-p4 tr.rec-fmal td{background:rgba(239,68,68,.10);}#mod-p4 input.fecha-mal{border-color:#ef4444!important;box-shadow:0 0 0 2px rgba(239,68,68,.35);}#p4-alertaFechas .alerta-fechas{margin:0 18px 12px;padding:10px 14px;border:1px solid #ef4444;border-left-width:4px;border-radius:8px;background:rgba(239,68,68,.10);font-size:12.5px;}#p4-alertaFechas .alerta-fechas ul{margin:6px 0 0 18px;padding:0;}#p4-alertaFechas .alerta-fechas li{margin:3px 0;}#p4-alertaFechas .alerta-fechas button{margin-left:8px;}#mod-p4 tbody tr:hover{background:rgba(255,255,255,.03);}#mod-p4 table input, #mod-p4 table select{
     width:100%;
     border:1px solid transparent;
     background:transparent;
@@ -597,11 +597,31 @@ button.ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width
    la otra en vez de una debajo de la otra. Sirve tanto para las boletas como
    para imprimir las tablas, que pasan de treinta columnas. */
 @media print{
-  html[data-hoja="horizontal"] .hoja{display:flex;gap:10mm;align-items:flex-start}
-  html[data-hoja="horizontal"] .hoja>.boleta{flex:1;margin-bottom:0}
+  /* Los colores (encabezados, totales, sombreados) salen siempre, aunque en el dialogo de
+     impresion "Graficos de fondo" este apagado: sin esto Chrome/Edge los pasan a blanco. */
+  *,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  html[data-hoja="horizontal"] .hoja{display:flex;gap:10mm;align-items:stretch}
+  html[data-hoja="horizontal"] .hoja>.boleta{flex:1 1 0;min-width:0;margin-bottom:0}
   html[data-hoja="horizontal"] .corte{display:none}
   html[data-hoja="horizontal"] table{font-size:8px}
-  html[data-hoja="horizontal"] .boleta{font-size:9.5px}
+  /* Horizontal (solo si lo eliges): cada boleta ocupa la mitad del ancho. */
+  html[data-hoja="horizontal"] .boleta,html[data-hoja="horizontal"] .boleta.mini{font-size:9.5px;padding:12px 12px 10px}
+  html[data-hoja="horizontal"] .boleta .bol-t td,html[data-hoja="horizontal"] .boleta .bol-t th{padding:3px 4px}
+  /* los encabezados largos (DIAS LAB. PRINCIPALES, FERIADOS DEL PERIODO...) no se parten por defecto y
+     obligaban a una boleta de ~800px: la hoja la reducia al 65% y por eso salia chica */
+  html[data-hoja="horizontal"] .boleta .bol-t th,html[data-hoja="horizontal"] .boleta .bol-t td{white-space:normal!important}
+  html[data-hoja="horizontal"] .boleta .bol-sig,html[data-hoja="horizontal"] .boleta.mini .bol-sig{margin-top:40px}
+  /* Original y copia en una hoja (A4 vertical, una arriba y otra abajo): cada boleta ocupa media hoja
+     a todo el ancho, con letra legible -antes iban lado a lado y la hoja las reducia al 65%-. */
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini{font-size:10px;line-height:1.25;padding:8px 14px 6px;display:flex;flex-direction:column;height:134mm;min-height:0}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t,html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t th{font-size:9px}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t td,html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t th{padding:.5px 4px;line-height:1.12}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-emp{margin:3px 0;font-size:9.5px}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-h{margin:-8px -14px 5px;font-size:11.5px;padding:4px}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-sig{margin-top:auto;padding-top:8px;padding-bottom:0;line-height:1.15}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t tr.bol-total td{font-size:10px}
+  html:not([data-hoja="horizontal"]) .hoja>.boleta.mini .bol-t tr.bol-total td.n{font-size:13px}
+  html:not([data-hoja="horizontal"]) .hoja>.corte{margin:2mm 0;border:0;border-top:1px dashed #94A3B8;display:block}
 }
 html[data-hoja="horizontal"] .hoja{display:flex;gap:14px;align-items:flex-start}
 html[data-hoja="horizontal"] .hoja>.boleta{flex:1;margin-bottom:0}
@@ -1087,6 +1107,7 @@ body::after{content:"";position:fixed;left:50%;top:54%;width:min(62vw,760px);asp
         <button class="btn-outline btn-sm" id="p4-toggleRec" style="display:none" onclick="toggleColapsable_('p4-recBody',this)">Mostrar ▸</button>
       </div>
     </div>
+    <div id="p4-alertaFechas" style="display:none"></div>
     <div class="card-body" id="p4-recBody" style="display:none">
       <div class="table-wrap">
         <table id="p4-tblRec">
@@ -1388,7 +1409,8 @@ const retencion4ta_=(base,susp,dieta,cfg)=>{
    modulo PLAME 5ta), reemplazando lo que antes era un chequeo en linea
    distinto (misma logica, ahora con el mismo nombre en los 2 archivos). */
 const aportaAfpObligatorio_=conceptosW=>(conceptosW||[]).some(c=>String(c.codigo||'').trim()==='0608');
-const excluidoPorCuspp_=(w,conceptosW)=>aportaAfpObligatorio_(conceptosW)&&!String(w.cuspp||'').trim();
+// Jubilado (excepcion 'O' del AFPnet): lleva 0608 en 0 pero no aporta, asi que no se le exige CUSPP.
+const excluidoPorCuspp_=(w,conceptosW)=>aportaAfpObligatorio_(conceptosW)&&!String(w.cuspp||'').trim()&&String(w.excepcion||'').trim()!=='O';
 /* FASE 2 (ARCHITECTURE.md): calc(p,q) es el motor de la boleta -el calculo
    que de verdad paga a cada trabajador cada quincena-, y hasta esta ronda
    vivia como una unica funcion que ademas leia "q"/mv(p.dni,q)/CFG global
@@ -3975,8 +3997,6 @@ function setOrientacion(v){
   try{localStorage.setItem('planilla_hoja',h);}catch(e){}
   const st=document.getElementById('estiloHoja');
   if(st)st.textContent='@page{size:'+(h==='horizontal'?'landscape':'portrait')+';margin:8mm}';
-  const c=document.getElementById('bolDoble');
-  if(c)c.checked=(h==='horizontal');
 }
 function tipoBoleta(){const t=document.getElementById('bolTipo');return t?t.value:'pago';}
 /* Solo se liquida a quien tenga fecha de cese: sin cese no hay calculo ni
@@ -4351,7 +4371,9 @@ function boletaHTML(p,q,tag,cls){
    marcar "Original y copia en una hoja" y ahi si se arma horizontal con
    las dos mitades, mas chicas. */
 function esDoble(){const c=document.getElementById('bolDoble');return !!(c&&c.checked);}
-function cambiarDoble(){setOrientacion(esDoble()?'horizontal':'vertical');renderBoletas();}
+// "Original y copia en una hoja": una boleta arriba y otra abajo en A4 vertical (a todo el ancho,
+// letra legible). Antes se ponian lado a lado en horizontal y la hoja las achicaba. La eleccion se recuerda.
+function cambiarDoble(){setOrientacion('vertical');try{localStorage.setItem('planilla_doble',esDoble()?'1':'0');}catch(e){}renderBoletas();}
 function hoja(p,q){
   if(!esDoble())return '<div class="hoja">'+boletaHTML(p,q,'')+'</div>';
   return '<div class="hoja">'+boletaHTML(p,q,'ORIGINAL','mini')+
@@ -8478,7 +8500,7 @@ async function iniciarPersistencia(){
   if([...sa.options].some(o=>+o.value===hoy.getFullYear()||+o.text===hoy.getFullYear())){
     sa.value=hoy.getFullYear();sm.value=hoy.getMonth()+1;}
   pintarTema();
-  try{setOrientacion(localStorage.getItem('planilla_hoja')||'vertical');}catch(e){}
+  try{setOrientacion('vertical');const cd=document.getElementById('bolDoble');if(cd)cd.checked=localStorage.getItem('planilla_doble')==='1';}catch(e){}
   purgarDrafts(20);
   EST.perActual=periodoStr();
   EST.huellaBase=huella();
@@ -8942,9 +8964,13 @@ function enviarA5ta(silencioso){
     // Renta de 5ta (0605) es independiente del regimen pensionario y siempre
     // viaja.
     const esAfp=p.afp&&p.afp.indexOf('AFP')===0,esOnp=p.afp==='ONP';
+    // JUBILADO (pensionista que sigue en planilla): no aporta a ningun sistema pensionario, asi que
+    // viajan en 0 la comision AFP (0601), el aporte obligatorio SPP (0608) y el descuento ONP (0607).
+    const esJub=p.afp==='JUBILADO';
     const obligatorios=[cod.r5];
     if(esAfp)obligatorios.push(cod.afpComision);
     if(esOnp)obligatorios.push(cod.onp);
+    if(esJub)obligatorios.push(cod.afpComision,cod.afpAporte,cod.onp);
     obligatorios.forEach(c=>{
       if(c&&!conc.some(x=>x.__ref===ref&&x.codigo===c))conc.push({__ref:ref,codigo:c,monto:0});});
   });
@@ -9254,7 +9280,7 @@ function renderTrab(){
       // el .gs); se marca la fila para que se note ANTES de descargar, no solo
       // en el aviso de validacion.
       const cs = conceptosDe(w.id);
-      const excluido = cs.some(c=>String(c.codigo||'').trim()==='0608') && !String(w.cuspp||'').trim();
+      const excluido = excluidoPorCuspp_(w,cs);
       if(excluido) tr.className = 'row-excluido';
       const inp = (f, ph) => `<input type="number" step="0.01" data-f="${f}" value="${w[f] ?? ''}" placeholder="${ph||''}">`;
       tr.innerHTML = `
@@ -9409,7 +9435,8 @@ function validate(){
 
     const codigos = cs.map(c => String(c.codigo||'').trim());
     if(w.dni && cs.length > 0 && !codigos.includes('0605')) issues.push({type:'warn', msg:`${label}: no tiene el concepto 0605 (Retención Renta 5ta) en la tabla — se agregará automáticamente en 0 al generar el .rem, ya que PLAME lo exige siempre.`});
-    const tieneAfpOblig = aportaAfpObligatorio_(cs);
+    const esJubilado = String(w.excepcion||'').trim()==='O';   // jubilado: 0601/0608/0607 van en 0 y no lleva prima
+    const tieneAfpOblig = aportaAfpObligatorio_(cs) && !esJubilado;
     if(tieneAfpOblig && !codigos.includes('0601')) issues.push({type:'warn', msg:`${label}: tiene 0608 (AFP Oblig.) pero falta 0601 (Comisión AFP) — normalmente se reportan juntos.`});
     // Aporta a AFP y no tiene CUSPP: no es solo un warning esteticio, el backend
     // (generarArchivos_ / excluidoPorCuspp_) directamente lo saca del .jor y del
@@ -10178,6 +10205,49 @@ function wireRecRow(){
     });
   });
 }
+/* La fecha de pago no puede ser anterior a la fecha de emision del recibo. Solo se compara
+   cuando las dos son fechas completas (AAAA-MM-DD, como las entrega el campo date). */
+const ISO_RE_ = /^\d{4}-\d{2}-\d{2}$/;
+function fechaPagoAntes_(r){
+  const e = String(r.fechaEmision||'').trim(), p = String(r.fechaPago||'').trim();
+  return ISO_RE_.test(e) && ISO_RE_.test(p) && p < e;
+}
+const fmtFechaDMA_ = iso => { const m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'/'+m[2]+'/'+m[1] : String(iso||''); };
+function nombreProvRec_(r){
+  const p = proveedores.find(x => x.id === r.provId);
+  return p ? ((p.nombre||'').trim() || p.nroDoc || '') : '(sin proveedor)';
+}
+function etiquetaRec_(r, i){ return 'Recibo ' + (r.nroRecibo || ('#'+(i+1))) + ' de ' + nombreProvRec_(r); }
+// Marca en rojo la fila y la fecha de pago, y arma el aviso (visible aunque la tabla este plegada).
+function marcarFechasRec_(){
+  const tbody = document.getElementById('p4-bodyRec');
+  if(tbody) tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+    const r = recibos.find(x => x.id === tr.dataset.id); if(!r) return;
+    const mal = fechaPagoAntes_(r);
+    tr.classList.toggle('rec-fmal', mal);
+    const inp = tr.querySelector('input[data-f=fechaPago]');
+    if(inp){
+      inp.classList.toggle('fecha-mal', mal);
+      inp.title = mal ? 'La fecha de pago ('+fmtFechaDMA_(r.fechaPago)+') es anterior a la fecha de emision ('+fmtFechaDMA_(r.fechaEmision)+'). Corrigela.' : '';
+    }
+  });
+  const box = document.getElementById('p4-alertaFechas'); if(!box) return;
+  const malos = [];
+  recibos.forEach((r,i) => { if(fechaPagoAntes_(r)) malos.push({r,i}); });
+  if(!malos.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  box.innerHTML = '<div class="alerta-fechas"><b>⚠ ' + malos.length + (malos.length===1 ? ' recibo tiene' : ' recibos tienen') +
+    ' la fecha de pago anterior a la fecha de emisión</b> — hay que cambiar la fecha de pago de:<ul>' +
+    malos.map(m => '<li><b>' + esc(etiquetaRec_(m.r, m.i)) + '</b>: emisión ' + fmtFechaDMA_(m.r.fechaEmision) + ', pago ' + fmtFechaDMA_(m.r.fechaPago) +
+      ' <button class="btn-outline btn-sm" type="button" data-rec-fix="' + esc(m.r.id) + '" title="Poner la fecha de pago igual a la de emisión">Igualar a emisión</button></li>').join('') +
+    '</ul></div>';
+  box.querySelectorAll('[data-rec-fix]').forEach(b => b.addEventListener('click', () => {
+    const r = recibos.find(x => x.id === b.getAttribute('data-rec-fix')); if(!r) return;
+    r.fechaPago = r.fechaEmision; r._pagoTouched = true; renderRec();
+  }));
+  const det = document.getElementById('p4-toggleRec');
+  if(det) det.style.display = '';
+}
 function updateRecField(id, field, value){
   const r = recibos.find(x => x.id === id);
   if(!r) return;
@@ -10187,6 +10257,13 @@ function updateRecField(id, field, value){
   }
   if(field === 'fechaPago') r._pagoTouched = true;
   renderAll();
+  if(field === 'fechaPago' || field === 'fechaEmision'){
+    const antes = fechaPagoAntes_(r);
+    if(antes && typeof toast === 'function'){
+      const i = recibos.indexOf(r);
+      toast('⚠ ' + etiquetaRec_(r, i) + ': la fecha de pago es anterior a la de emisión. Cámbiala.', 'err');
+    }
+  }
 }
 
 /* =======================================================================
@@ -10219,6 +10296,7 @@ function validate(){
     const label = `Recibo #${i+1} (${r.nroRecibo||'sin número'})`;
     if(!r.provId || !provIds.has(r.provId)) issues.push({type:'error', msg:`${label}: no está vinculado a ningún proveedor de la tabla anterior.`});
     if(!r.fechaEmision) issues.push({type:'error', msg:`${label}: falta la fecha de emisión.`});
+    if(fechaPagoAntes_(r)) issues.push({type:'error', msg:`${etiquetaRec_(r,i)}: la fecha de pago (${fmtFechaDMA_(r.fechaPago)}) es anterior a la fecha de emisión (${fmtFechaDMA_(r.fechaEmision)}). Cambia la fecha de pago.`});
     if(!r.nroRecibo) issues.push({type:'error', msg:`${label}: falta el número de recibo (formato Serie-Número, ej. E001-85).`});
     else if(!/^[A-Za-z0-9]{4}-\d+$/.test(r.nroRecibo)) issues.push({type:'warn', msg:`${label}: el formato esperado es "E001-85" (serie de 4 caracteres, guion, número).`});
     const bruta = parseFloat(r.rentaBruta) || 0;
@@ -10243,6 +10321,7 @@ var advertenciaServidor_ = '';
 // paralelo y cada una guarda su propia advertencia sin pisar la otra.
 var advertenciaServidorConcar_ = '';
 function renderValidation(){
+  marcarFechasRec_();
   const box = document.getElementById('p4-validationBody');
   const issues = validate();
   if(advertenciaServidor_) issues.push({type:'warn', msg: advertenciaServidor_});
